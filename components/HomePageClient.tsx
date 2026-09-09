@@ -176,7 +176,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
 
             <ul className="mt-[18px] space-y-1">
               <li className="flex items-baseline justify-between gap-4 py-2.5 text-zinc-100 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
-                <strong className="font-semibold">1x RTX 8000</strong>
+                <strong className="font-semibold">1x Quadro RTX 8000</strong>
                 <span className="whitespace-nowrap text-zinc-400 max-sm:whitespace-normal">
                   LLMs
                 </span>
