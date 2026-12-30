@@ -9,7 +9,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gpu.garden"),
-  title: "Homepage - gpu.garden",
+  title: "gpu.garden",
   description: "Free AI services for the community.",
   icons: {
     icon: "/favicon.png",
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     apple: "/favicon.png",
   },
   openGraph: {
-    title: "Homepage - gpu.garden",
+    title: "gpu.garden",
     description: "Free AI services for the community.",
     url: "https://gpu.garden",
     siteName: "gpu.garden",
