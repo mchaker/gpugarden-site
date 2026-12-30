@@ -18,19 +18,44 @@ type ServicesToml = {
   services?: unknown;
 };
 
-function isServiceLink(value: unknown): value is ServiceLink {
-  if (!value || typeof value !== "object") {
+function isSafeHttpUrl(href: string): boolean {
+  try {
+    const parsed = new URL(href);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
     return false;
+  }
+}
+
+function parseServiceLink(value: unknown): ServiceLink | null {
+  if (!value || typeof value !== "object") {
+    return null;
   }
 
   const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.category === "string" &&
-    typeof candidate.name === "string" &&
-    typeof candidate.href === "string" &&
-    (candidate.description === undefined ||
-      typeof candidate.description === "string")
-  );
+  if (
+    typeof candidate.category !== "string" ||
+    typeof candidate.name !== "string" ||
+    typeof candidate.href !== "string" ||
+    (candidate.description !== undefined &&
+      typeof candidate.description !== "string")
+  ) {
+    return null;
+  }
+
+  const category = candidate.category.trim();
+  const name = candidate.name.trim();
+  const href = candidate.href.trim();
+
+  if (!category || !name || !isSafeHttpUrl(href)) {
+    return null;
+  }
+
+  const description = candidate.description?.trim() || undefined;
+
+  return description
+    ? { category, name, href, description }
+    : { category, name, href };
 }
 
 export async function getServiceGroups(): Promise<ServiceGroup[]> {
@@ -44,8 +69,9 @@ export async function getServiceGroups(): Promise<ServiceGroup[]> {
 
   const grouped = new Map<string, ServiceLink[]>();
 
-  for (const entry of parsed.services) {
-    if (!isServiceLink(entry)) {
+  for (const rawEntry of parsed.services) {
+    const entry = parseServiceLink(rawEntry);
+    if (!entry) {
       continue;
     }
 

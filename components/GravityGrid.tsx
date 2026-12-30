@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Particle field — a full-bleed lattice of small circle particles. The cursor
+ * Particle field: a full-bleed lattice of small circle particles. The cursor
  * lifts the whole lattice as one connected sheet (a Gaussian "dome" underneath
  * the pointer), and points slide outward along the dome's slope, then ease back
  * to their home positions. Themed in the brand's warm hues with the odd white
@@ -80,7 +80,7 @@ export default function GravityGrid() {
         if (!stat) {
           // The lattice behaves like one connected sheet: the cursor lifts a
           // smooth dome underneath it (a Gaussian bump), and points slide
-          // outward along the dome's slope — peaking partway out and easing to
+          // outward along the dome's slope - peaking partway out and easing to
           // nothing at the edges.
           const dx = p.hx - m.x;
           const dy = p.hy - m.y;
