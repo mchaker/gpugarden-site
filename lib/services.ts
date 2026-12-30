@@ -7,6 +7,7 @@ export type ServiceLink = {
   name: string;
   href: string;
   description?: string;
+  offline?: boolean;
 };
 
 export type ServiceGroup = {
@@ -38,7 +39,8 @@ function parseServiceLink(value: unknown): ServiceLink | null {
     typeof candidate.name !== "string" ||
     typeof candidate.href !== "string" ||
     (candidate.description !== undefined &&
-      typeof candidate.description !== "string")
+      typeof candidate.description !== "string") ||
+    (candidate.offline !== undefined && typeof candidate.offline !== "boolean")
   ) {
     return null;
   }
@@ -52,10 +54,15 @@ function parseServiceLink(value: unknown): ServiceLink | null {
   }
 
   const description = candidate.description?.trim() || undefined;
+  const offline = candidate.offline === true ? true : undefined;
 
-  return description
-    ? { category, name, href, description }
-    : { category, name, href };
+  return {
+    category,
+    name,
+    href,
+    ...(description ? { description } : {}),
+    ...(offline ? { offline } : {}),
+  };
 }
 
 export async function getServiceGroups(): Promise<ServiceGroup[]> {

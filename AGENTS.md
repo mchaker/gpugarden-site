@@ -15,7 +15,9 @@
 
 ## Important gotchas
 - Production build uses `next build --webpack` (`package.json`), not Turbopack.
-- `lib/services.ts` reads `app/services.toml` via `readFile(join(process.cwd(), "app", "services.toml"), "utf8")` and accepts only valid `http:` or `https:` URLs, skipping malformed entries.
+- `lib/services.ts` reads `app/services.toml` via `readFile(join(process.cwd(), "app", "services.toml"), "utf8")` and accepts only valid `http:` or `https:` URLs, skipping malformed entries. Services with `offline = true` render as disabled `Offline` rows until live probes report them online.
+- `app/api/service-status/route.ts` runs on the Edge runtime (`runtime = "edge"`) with `Cache-Control: public, s-maxage=60, stale-while-revalidate=120` and probes only the fixed allow-list in `lib/service-status.ts` (never client-supplied URLs).
+- Redirects to Cloudflare Access login (`*.cloudflareaccess.com` / `/cdn-cgi/access/login`, such as `swarmui.gpu.garden`) are classified as `"gated"` so services stay marked `Offline` unless optional `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` env vars are configured on Cloudflare Pages for automated probing.
 - Category ordering follows insertion order in `app/services.toml`. The `other` category renders in the footer rather than the main directory.
 - `eslint.config.mjs` enables `eslint-config-next/core-web-vitals` (including `jsx-a11y` and React Hooks rules) and `eslint-config-next/typescript`.
 - Service icons include `.ico` and `.svg` assets; render them with `next/image` passing explicit `width`/`height` and `unoptimized`.
@@ -24,15 +26,17 @@
 - `app/layout.tsx`: root layout, metadata, `Inter` font, dark gradient body styling, and `<GravityGrid />`.
 - `app/page.tsx`: async server component loading `app/services.toml` and rendering `HomePageClient`.
 - `app/loading.tsx`: route-level loading skeleton built with `<Skeleton />`.
+- `app/api/service-status/route.ts`: Edge API endpoint probing relocating services and returning cached `"online"`, `"offline"`, or `"gated"` statuses.
 - `app/services.toml`: service catalog consumed by `lib/services.ts`.
 - `app/globals.css`: Tailwind v4 import and root dark theme styles.
-- `components/HomePageClient.tsx`: landing-page UI (hero, datacenter hardware, service directory, usage rules, footer, and lightbox trigger state).
+- `components/HomePageClient.tsx`: landing-page UI (server-move notice, hero, datacenter hardware, service directory with live status detection, usage rules, footer, and lightbox trigger state).
 - `components/GravityGrid.tsx`: interactive canvas particle-field background (`-z-10`, respects `prefers-reduced-motion`).
 - `components/ui/Spinner.tsx`: shared `<Spinner />` primitive.
 - `components/ui/Skeleton.tsx`: shared `<Skeleton />` primitive.
 - `components/ui/InfoTip.tsx`: shared portaled `<InfoTip />` and `<Tooltip />` primitives.
 - `components/ui/LightboxModal.tsx`: shared portaled `<LightboxModal />` with fixed aspect-ratio frame, `<Skeleton />` + `<Spinner />` loading overlay, Escape/backdrop close, and focus restoration.
-- `lib/services.ts`: TOML parsing, HTTP/HTTPS URL validation, and category grouping.
+- `lib/services.ts`: TOML parsing, HTTP/HTTPS URL validation, optional `offline` flag parsing, and category grouping.
+- `lib/service-status.ts`: strict `*.gpu.garden` allow-list and response helpers for `/api/service-status`.
 - `eslint.config.mjs`: ESLint 9 flat config.
 - `public/`: static assets (`fartcore_datacenter_1.webp`, `gpu-gardener.webp`, `favicon.png`, `logo.webp`, `icons/`).
 

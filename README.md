@@ -37,10 +37,13 @@ app/
   layout.tsx        Root layout: metadata, fonts, background, <GravityGrid />
   page.tsx          Server component: loads services, renders the client UI
   loading.tsx       Route loading skeleton matching page layout
+  api/
+    service-status/
+      route.ts      Edge API route probing relocating services (60s edge cache)
   globals.css       Minimal global styles; Tailwind v4 import
   services.toml     Content source for the service directory
 components/
-  HomePageClient.tsx  Landing-page UI (hero, hardware, directory, rules, footer)
+  HomePageClient.tsx  Landing-page UI (notice, hero, hardware, directory, rules, footer)
   GravityGrid.tsx     Animated particle-field background (canvas)
   ui/
     Spinner.tsx       Shared loading spinner primitive
@@ -49,6 +52,7 @@ components/
     LightboxModal.tsx Portaled image modal with aspect-ratio lock and focus trap
 lib/
   services.ts       Reads, validates, and groups services.toml into typed data
+  service-status.ts Strict *.gpu.garden allow-list and probe helpers
 eslint.config.mjs   ESLint 9 flat config (Next Core Web Vitals + TypeScript)
 public/             Static assets (images, service icons, favicons)
 ```
@@ -64,11 +68,19 @@ category = "ai"          # one of: ai, services, tools, other
 name = "SwarmUI"
 href = "https://swarmui.gpu.garden/"
 description = "Image generation in a convenient interface with ComfyUI"
+offline = true           # optional: marks service offline until auto-detected up
 ```
 
 Notes:
 - `category`, `name`, and `href` (HTTP/HTTPS URL) are required; `description`
   is optional and appears in a portaled tooltip on hover or keyboard focus.
+- Setting `offline = true` shows the service as `Offline` in place and polls
+  `/api/service-status` (allowed targets defined in `lib/service-status.ts`)
+  so it switches back to an active link automatically once reachable.
+- Optional `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` environment
+  variables can be set on Cloudflare Pages so `/api/service-status` can probe
+  origins behind Cloudflare Access (otherwise Access login redirects stay
+  marked `"gated"`).
 - Sections render in the order categories first appear in the file.
 - The `other` category renders as icon links in the footer rather than in the
   main directory.

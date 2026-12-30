@@ -1,18 +1,21 @@
 # categories: ai, services, tools
 # avoid touching other
 # even if things are changed this shouldn't break
+# optional: offline = true marks a service as temporarily offline during a move
 
-#[[services]]
-#category = "ai"
-#name = "SwarmUI"
-#href = "https://swarmui.gpu.garden/"
-#description = "Image generation in a convenient interface with ComfyUI"
+[[services]]
+category = "ai"
+name = "SwarmUI"
+href = "https://swarmui.gpu.garden/"
+description = "Image generation in a convenient interface with ComfyUI"
+offline = true
 
-#[[services]]
-#category = "ai"
-#name = "MooshieUI"
-#href = "https://mooshieui.gpu.garden/"
-#description = "WIP interface powered by ComfyUI"
+[[services]]
+category = "ai"
+name = "MooshieUI"
+href = "https://mooshieui.gpu.garden/"
+description = "WIP interface powered by ComfyUI"
+offline = true
 
 [[services]]
 category = "ai"
@@ -20,17 +23,19 @@ name = "ComfyUI (CPU)"
 href = "https://comfyui.gpu.garden/"
 description = "ComfyUI running on CPU"
 
-#[[services]]
-#category = "ai"
-#name = "Open WebUI"
-#href = "https://oui.gpu.garden/"
-#description = "Open WebUI instance for using tiny to medium sized LLMs"
+[[services]]
+category = "ai"
+name = "Open WebUI"
+href = "https://oui.gpu.garden/"
+description = "Open WebUI instance for using tiny to medium sized LLMs"
+offline = true
 
-#[[services]]
-#category = "ai"
-#name = "SillyTavern"
-#href = "https://novel.gpu.garden/"
-#description = "Instance of SillyTavern"
+[[services]]
+category = "ai"
+name = "SillyTavern"
+href = "https://novel.gpu.garden/"
+description = "Instance of SillyTavern"
+offline = true
 
 [[services]]
 category = "ai"
@@ -56,11 +61,12 @@ name = "🎉 Copyparty"
 href = "https://copy.gpu.garden/"
 description = "File sharing service hosted in the datacenter"
 
-#[[services]]
-#category = "services"
-#name = "Fartgram"
-#href = "https://fartgram.gpu.garden/"
-#description = "Image sharing service for AI art"
+[[services]]
+category = "services"
+name = "Fartgram"
+href = "https://fartgram.gpu.garden/"
+description = "Image sharing service for AI art"
+offline = true
 
 [[services]]
 category = "services"
@@ -86,11 +92,12 @@ name = "Stats"
 href = "https://stats.gpu.garden/"
 description = "Grafana metrics"
 
-#[[services]]
-#category = "tools"
-#name = "Prompt History"
-#href = "https://prompts.gpu.garden/"
-#description = "Prompt history"
+[[services]]
+category = "tools"
+name = "Prompt History"
+href = "https://prompts.gpu.garden/"
+description = "Prompt history"
+offline = true
 
 [[services]]
 category = "tools"
