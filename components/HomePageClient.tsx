@@ -32,7 +32,6 @@ const categoryLabels: Record<string, string> = {
 
 const serviceIcons: Record<string, string> = {
   SwarmUI: "/icons/swarmui.ico",
-  MooshieUI: "/icons/mooshieui.png",
   "ComfyUI (CPU)": "/icons/comfyui.png",
   "Open WebUI": "/icons/oui.svg",
   SillyTavern: "/icons/novel.ico",

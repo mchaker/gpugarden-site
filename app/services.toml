@@ -8,12 +8,6 @@
 #href = "https://swarmui.gpu.garden/"
 #description = "Image generation in a convenient interface with ComfyUI"
 
-#[[services]]
-#category = "ai"
-#name = "MooshieUI"
-#href = "https://mooshieui.gpu.garden/"
-#description = "WIP interface powered by ComfyUI"
-
 [[services]]
 category = "ai"
 name = "ComfyUI (CPU)"
