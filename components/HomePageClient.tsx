@@ -1,610 +1,378 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Coffee,
-  Globe,
-  Heart,
-  Leaf,
-  Maximize2,
-  MessageCircle,
-  Twitch,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, Coffee, Leaf, Twitch } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
-import {
-  isServiceProbeStatus,
-  type ServiceProbeStatus,
-} from "../lib/service-status";
-import type {
-  FooterIconName,
-  ServiceGroup,
-  ServiceLink,
-} from "../lib/services";
-import type { SiteConfig } from "../lib/site";
-import { InfoTip, Tooltip } from "./ui/InfoTip";
-import LightboxModal, { type LightboxImage } from "./ui/LightboxModal";
-import Skeleton from "./ui/Skeleton";
-import Spinner from "./ui/Spinner";
+import { useState } from "react";
+import type { ServiceGroup, ServiceLink } from "../lib/services";
 
-const footerIconComponents: Record<FooterIconName, LucideIcon> = {
-  coffee: Coffee,
-  twitch: Twitch,
-  globe: Globe,
-  heart: Heart,
-  "message-circle": MessageCircle,
-  external: ArrowUpRight,
+const rules = [
+  {
+    title: "Compliance with United States laws",
+    text: "As this is where gpu.garden lives. You may not create, upload, share, request, or consume content through gpu.garden that violates United States law or other applicable law.",
+  },
+  {
+    title: "Shared resource abuse and circumvention",
+    text: "gpu.garden is a shared community resource. Do not abuse the share server, monopolize system resources, or attempt to bypass technical or artificial limitations.",
+  },
+  {
+    title: "Harassment and hateful conduct",
+    text: "Hate speech, harassment, threats, targeted abuse, or other unlawful or harmful conduct are not permitted anywhere on or outside the service.",
+  },
+];
+
+const cardClass =
+  "bg-transparent shadow-none sm:rounded-[28px] sm:bg-[linear-gradient(180deg,rgba(24,24,27,0.94),rgba(15,15,18,0.92))] sm:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.5)]";
+
+const categoryLabels: Record<string, string> = {
+  ai: "AI",
+  services: "Services",
+  tools: "Tools",
+  other: "Other",
 };
 
-type ProbeState = {
-  done: boolean;
-  statuses: Record<string, ServiceProbeStatus>;
+const serviceIcons: Record<string, string> = {
+  SwarmUI: "/icons/swarmui.ico",
+  MooshieUI: "/icons/mooshieui.png",
+  "ComfyUI (CPU)": "/icons/comfyui.png",
+  "Open WebUI": "/icons/oui.svg",
+  SillyTavern: "/icons/novel.ico",
+  JupyterHub: "/icons/jupyterhub.svg",
+  Farterrogator: "/icons/tagger.webp",
+  Outline: "/icons/docs.svg",
+  Fartgram: "/icons/fartgram.ico",
+  Hedgedoc: "/icons/rentry.svg",
 };
+
+const footerIcons = {
+  Buymeacoffee: Coffee,
+  Twitch,
+} as const;
 
 type HomePageClientProps = {
   serviceGroups: ServiceGroup[];
-  categoryLabels: Record<string, string>;
-  siteConfig: SiteConfig;
-  currentYear: number;
 };
 
-export default function HomePageClient({
-  serviceGroups,
-  categoryLabels,
-  siteConfig,
-  currentYear,
-}: HomePageClientProps) {
-  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(
-    null,
-  );
+export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
+  const [lightboxImage, setLightboxImage] = useState<{
+    src: string;
+    alt: string;
+    width: number;
+    height: number;
+  } | null>(null);
   const [hoveredService, setHoveredService] = useState<string | null>(null);
-  const [heroThumbLoaded, setHeroThumbLoaded] = useState(false);
-  const [probeState, setProbeState] = useState<ProbeState>({
-    done: false,
-    statuses: {},
-  });
-
   const mainServiceGroups = serviceGroups.filter(
     (group) => group.title !== "other",
   );
   const footerServices =
     serviceGroups.find((group) => group.title === "other")?.services ?? [];
 
-  const hasOfflineServices = mainServiceGroups.some((group) =>
-    group.services.some((service) => Boolean(service.offline)),
-  );
-  const checkingServices = hasOfflineServices && !probeState.done;
-
-  useEffect(() => {
-    if (!hasOfflineServices) {
-      return;
+  const getServiceIcon = (name: string) => {
+    if (name === "SwarmUI" && hoveredService === "SwarmUI") {
+      return "/icons/swarmiku.ico";
     }
-
-    const controller = new AbortController();
-
-    async function checkServices() {
-      let nextStatuses: Record<string, ServiceProbeStatus> = {};
-
-      try {
-        const response = await fetch("/api/service-status", {
-          signal: controller.signal,
-        });
-        if (response.ok) {
-          const payload: unknown = await response.json();
-          if (
-            payload &&
-            typeof payload === "object" &&
-            "statuses" in payload &&
-            payload.statuses &&
-            typeof payload.statuses === "object"
-          ) {
-            const parsed: Record<string, ServiceProbeStatus> = {};
-            for (const [name, status] of Object.entries(payload.statuses)) {
-              if (isServiceProbeStatus(status)) {
-                parsed[name] = status;
-              }
-            }
-            nextStatuses = parsed;
-          }
-        }
-      } catch {
-        // Keep TOML default offline states if the status probe fails or aborts.
-      } finally {
-        if (!controller.signal.aborted) {
-          setProbeState({ done: true, statuses: nextStatuses });
-        }
-      }
-    }
-
-    void checkServices();
-
-    return () => {
-      controller.abort();
-    };
-  }, [hasOfflineServices]);
-
-  const isServiceOffline = (service: ServiceLink) =>
-    Boolean(service.offline) && probeState.statuses[service.name] !== "online";
-
-  const { site, notice, hero, hardware, rules } = siteConfig;
-
-  const secondaryService = hero.secondaryCta.enabled
-    ? mainServiceGroups
-        .flatMap((group) => group.services)
-        .find((service) => service.name === hero.secondaryCta.serviceName)
-    : undefined;
-  const secondaryOffline = secondaryService
-    ? isServiceOffline(secondaryService)
-    : false;
-
-  const getServiceIcon = (service: ServiceLink, offline: boolean) => {
-    if (!offline && service.hoverIcon && hoveredService === service.name) {
-      return service.hoverIcon;
-    }
-    return service.icon;
+    return serviceIcons[name as keyof typeof serviceIcons];
   };
-
-  const headlineFirstChar = site.headline.slice(0, 1);
-  const headlineRest = site.headline.slice(1);
-  const copyrightLabel =
-    currentYear > site.copyrightStartYear
-      ? `© ${site.copyrightStartYear}-${currentYear}`
-      : `© ${site.copyrightStartYear}`;
 
   return (
     <>
-      <main className="mx-auto w-full max-w-[1120px] px-4 py-8 pb-12 sm:px-6 sm:py-10">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121215]/92 shadow-[0_12px_36px_-12px_rgba(0,0,0,0.65)]">
-          {notice.enabled ? (
-            <div
-              role="status"
-              aria-label="Site status notice"
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-t-2xl border-b border-white/[0.08] bg-amber-400/[0.05] px-5 py-3 text-sm sm:px-8"
-            >
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex shrink-0 items-center rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
-                  {notice.badge}
-                </span>
-                <p className="text-zinc-300">{notice.message}</p>
-              </div>
-              {notice.eta ? (
-                <span className="tabular-nums text-xs font-medium text-zinc-400">
-                  {notice.eta}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-
-          <section
-            aria-labelledby="hero-title"
-            className="grid items-start gap-8 border-b border-white/[0.08] p-5 sm:p-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)] lg:items-stretch lg:gap-10"
+      <main className="mx-auto w-full max-w-[1120px] px-0 py-10 pb-14 sm:px-5">
+        <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.85fr)] lg:items-stretch">
+          <div
+            className={`${cardClass} flex h-full flex-col px-5 py-6 sm:rounded-[32px] sm:p-8 md:p-12`}
           >
-            <div className="flex h-full flex-col justify-between">
+            <div>
               <div>
-                <p className="text-xs font-medium tracking-wide text-zinc-400">
-                  {site.eyebrow}
-                </p>
-
-                <h1
-                  id="hero-title"
-                  className="mt-4 max-w-[12ch] text-[clamp(2.25rem,5.2vw,3.9rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-zinc-100 max-lg:max-w-none"
-                >
-                  {hero.easterEgg.enabled && headlineFirstChar ? (
-                    <>
-                      <span className="relative inline-block">
-                        {headlineFirstChar}
-                        <button
-                          type="button"
-                          className="absolute left-[-0.31em] top-[0.04em] z-10 flex h-[0.44em] w-[0.44em] cursor-pointer items-center justify-center rounded-sm text-zinc-100 transition hover:text-yellow-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                          onClick={() =>
-                            setLightboxImage({
-                              src: hero.easterEgg.src,
-                              alt: hero.easterEgg.alt,
-                              width: hero.easterEgg.width,
-                              height: hero.easterEgg.height,
-                            })
-                          }
-                          aria-label={hero.easterEgg.ariaLabel}
-                        >
-                          <Leaf
-                            className="h-full w-full rotate-[160deg]"
-                            strokeWidth={2.2}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      </span>
-                      {headlineRest}
-                    </>
-                  ) : (
-                    site.headline
-                  )}
+                <h1 className="max-w-[10ch] text-[clamp(2.5rem,6.2vw,4.8rem)] font-extrabold leading-[0.95] tracking-[-0.05em] text-zinc-100 max-lg:max-w-none">
+                  <span className="relative inline-block">
+                    W
+                    <button
+                      type="button"
+                      className="absolute left-[-0.31em] top-[0.10em] z-10 flex h-[0.44em] w-[0.44em] cursor-pointer items-center justify-center text-zinc-100 transition hover:text-zinc-400"
+                      onClick={() =>
+                        setLightboxImage({
+                          src: "/gpu-gardener.webp",
+                          alt: "GPU gardener",
+                          width: 1600,
+                          height: 2057,
+                        })
+                      }
+                      aria-label="Open larger view of the GPU gardener"
+                    >
+                      <Leaf
+                        className="h-full w-full rotate-[160deg]"
+                        strokeWidth={2.2}
+                      />
+                    </button>
+                  </span>
+                  ho would&apos;ve known AI playgrounds could be free?
                 </h1>
-
-                <p className="mt-4 max-w-[38rem] text-base leading-7 text-zinc-400">
-                  {site.tagline}
-                </p>
               </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3 lg:mt-auto lg:pt-8">
-                <div className="inline-flex items-center gap-1.5">
-                  <a
-                    className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-semibold leading-5 text-zinc-950 transition hover:bg-yellow-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-                    href={hero.primaryCta.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>{hero.primaryCta.label}</span>
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
-                  {hero.primaryCta.tipLabel && hero.primaryCta.tipContent ? (
-                    <InfoTip
-                      label={hero.primaryCta.tipLabel}
-                      content={hero.primaryCta.tipContent}
-                    />
-                  ) : null}
-                </div>
-
-                {secondaryService ? (
-                  secondaryOffline ? (
-                    <Tooltip
-                      content={hero.secondaryCta.offlineTooltip}
-                      className="inline-flex"
-                    >
-                      {(triggerProps) => (
-                        <button
-                          type="button"
-                          aria-disabled="true"
-                          aria-describedby={triggerProps["aria-describedby"]}
-                          onClick={(event) => event.preventDefault()}
-                          onMouseEnter={triggerProps.onMouseEnter}
-                          onMouseLeave={triggerProps.onMouseLeave}
-                          onFocus={triggerProps.onFocus}
-                          onBlur={triggerProps.onBlur}
-                          className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-sm font-medium leading-5 text-zinc-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                        >
-                          <span>{hero.secondaryCta.offlineLabel}</span>
-                          <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.05] px-2 py-[3px] text-[11px] font-medium leading-none text-zinc-400">
-                            Offline
-                          </span>
-                        </button>
-                      )}
-                    </Tooltip>
-                  ) : (
-                    <a
-                      className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold leading-5 text-zinc-100 transition hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                      href={secondaryService.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <span>{hero.secondaryCta.label}</span>
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </a>
-                  )
-                ) : null}
-              </div>
+              <p className="mt-[22px] max-w-[42rem] text-[1.05rem] leading-7 text-zinc-400">
+                A beautiful little corner of the web for AI enthusiasts, powered
+                by the fartcore datacenter.
+              </p>
             </div>
 
-            <aside
-              className="border-t border-white/[0.08] pt-6 lg:border-t-0 lg:pt-0"
-              aria-labelledby="hardware-title"
-            >
-              <h2
-                id="hardware-title"
-                className="text-base font-semibold text-zinc-100"
-              >
-                {hardware.title}
-              </h2>
-
-              <button
-                type="button"
-                className="group relative mt-4 block aspect-[16/9] w-full cursor-zoom-in overflow-hidden rounded-xl border border-white/[0.08] bg-zinc-900 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                onClick={() =>
-                  setLightboxImage({
-                    src: hardware.imageSrc,
-                    alt: hardware.imageAlt,
-                    width: hardware.imageWidth,
-                    height: hardware.imageHeight,
-                  })
-                }
-                aria-label={hardware.imageAriaLabel}
-              >
-                {!heroThumbLoaded ? (
-                  <Skeleton className="absolute inset-0 rounded-none" />
-                ) : null}
-                <Image
-                  className={`object-cover object-center transition duration-200 group-hover:scale-[1.015] motion-reduce:transform-none ${
-                    heroThumbLoaded ? "opacity-100" : "opacity-0"
-                  }`}
-                  src={hardware.imageSrc}
-                  alt={hardware.imageAlt}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 400px, 92vw"
-                  onLoad={() => setHeroThumbLoaded(true)}
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-zinc-950/75 text-zinc-200 opacity-85 transition group-hover:border-white/30 group-hover:text-white group-focus-visible:opacity-100"
+            <div className="mt-[30px] lg:mt-auto">
+              <div className="flex flex-wrap gap-3">
+                <a
+                  className="inline-flex items-center gap-2.5 rounded-full bg-yellow-400 px-[18px] py-[14px] font-semibold text-zinc-950 transition hover:-translate-y-px hover:bg-yellow-300"
+                  href="https://discord.com/servers/dong-fang-project-ai-930499730843250783"
+                  target="_blank"
+                  rel="noreferrer"
                 >
-                  <Maximize2 size={13} />
-                </span>
-              </button>
-
-              <ul className="mt-4 divide-y divide-white/[0.08]">
-                {hardware.items.map((row) => (
-                  <li
-                    key={row.name}
-                    className="flex items-center justify-between gap-4 py-2.5 text-sm max-sm:flex-col max-sm:items-start max-sm:gap-0.5"
-                  >
-                    <span className="inline-flex items-center gap-1.5 font-medium text-zinc-100">
-                      <span>
-                        {row.count ? (
-                          <>
-                            <span className="tabular-nums text-zinc-300">
-                              {row.count}
-                            </span>{" "}
-                          </>
-                        ) : null}
-                        {row.name}
-                      </span>
-                      {row.infoTipLabel && row.infoTipContent ? (
-                        <InfoTip
-                          label={row.infoTipLabel}
-                          content={row.infoTipContent}
-                        />
-                      ) : null}
-                    </span>
-                    <span className="whitespace-nowrap text-zinc-400 max-sm:whitespace-normal">
-                      {row.workload}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </aside>
-          </section>
-
-          <section
-            className="border-b border-white/[0.08] p-5 sm:p-8"
-            aria-labelledby="services-title"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <h2
-                id="services-title"
-                className="text-base font-semibold text-zinc-100"
-              >
-                Directory
-              </h2>
-              <div className="flex h-4 w-4 shrink-0 items-center justify-center">
-                {checkingServices ? (
-                  <Spinner
-                    size="sm"
-                    label="Checking service status"
-                    className="text-zinc-500"
-                  />
-                ) : null}
+                  Join TouhouAI to get access
+                  <ArrowUpRight size={16} />
+                </a>
+                <a
+                  className="inline-flex items-center gap-2.5 rounded-full bg-[#222225] px-[18px] py-[14px] font-semibold text-zinc-100 transition hover:-translate-y-px hover:bg-zinc-700"
+                  href="https://swarmui.gpu.garden/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open SwarmUI
+                  <ArrowUpRight size={16} />
+                </a>
               </div>
+              <p className="mt-2 pl-1 text-xs text-zinc-500">
+                Look for a user with the{" "}
+                <span className="text-zinc-400">fartcore</span> role.
+              </p>
             </div>
+          </div>
 
-            {mainServiceGroups.length === 0 ? (
-              <p className="mt-4 text-sm text-zinc-400">No services listed.</p>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-3">
-                {mainServiceGroups.map((group) => (
-                  <div key={group.title}>
-                    <h3 className="border-b border-white/[0.08] pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
-                      {categoryLabels[group.title] ?? group.title}
-                    </h3>
-                    <ul className="divide-y divide-white/[0.08]">
-                      {group.services.map((service) => {
-                        const offline = isServiceOffline(service);
-                        const iconSrc = getServiceIcon(service, offline);
-
-                        return (
-                          <li
-                            key={`${group.title}-${service.name}`}
-                            className="py-1"
-                          >
-                            {offline ? (
-                              <Tooltip
-                                content={
-                                  service.description
-                                    ? `${service.description} (Currently offline)`
-                                    : "Currently offline"
-                                }
-                                className="block w-full"
-                              >
-                                {(triggerProps) => (
-                                  <div
-                                    tabIndex={0}
-                                    aria-disabled="true"
-                                    aria-describedby={
-                                      triggerProps["aria-describedby"]
-                                    }
-                                    onMouseEnter={triggerProps.onMouseEnter}
-                                    onMouseLeave={triggerProps.onMouseLeave}
-                                    onFocus={triggerProps.onFocus}
-                                    onBlur={triggerProps.onBlur}
-                                    className="flex w-full cursor-not-allowed items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm font-medium leading-5 text-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                                  >
-                                    <span className="inline-flex min-w-0 items-center gap-2.5">
-                                      {iconSrc ? (
-                                        <Image
-                                          className="h-4 w-4 shrink-0 rounded-[4px] object-contain opacity-45 grayscale"
-                                          src={iconSrc}
-                                          alt=""
-                                          width={16}
-                                          height={16}
-                                          unoptimized
-                                          aria-hidden="true"
-                                        />
-                                      ) : null}
-                                      <span className="truncate">
-                                        {service.name}
-                                      </span>
-                                    </span>
-                                    <span className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-white/[0.04] px-2 py-[3px] text-[11px] font-medium leading-none text-zinc-400">
-                                      Offline
-                                    </span>
-                                  </div>
-                                )}
-                              </Tooltip>
-                            ) : (
-                              <Tooltip
-                                content={service.description}
-                                className="block w-full"
-                              >
-                                {(triggerProps) => (
-                                  <a
-                                    className="group flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm font-medium leading-5 text-zinc-200 transition hover:bg-white/[0.06] hover:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                                    href={service.href}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-describedby={
-                                      triggerProps["aria-describedby"]
-                                    }
-                                    onMouseEnter={() => {
-                                      setHoveredService(service.name);
-                                      triggerProps.onMouseEnter();
-                                    }}
-                                    onMouseLeave={() => {
-                                      setHoveredService(null);
-                                      triggerProps.onMouseLeave();
-                                    }}
-                                    onFocus={triggerProps.onFocus}
-                                    onBlur={triggerProps.onBlur}
-                                  >
-                                    <span className="inline-flex min-w-0 items-center gap-2.5">
-                                      {iconSrc ? (
-                                        <Image
-                                          className="h-4 w-4 shrink-0 rounded-[4px] object-contain"
-                                          src={iconSrc}
-                                          alt=""
-                                          width={16}
-                                          height={16}
-                                          unoptimized
-                                          aria-hidden="true"
-                                        />
-                                      ) : null}
-                                      <span className="truncate">
-                                        {service.name}
-                                      </span>
-                                    </span>
-                                    <ArrowUpRight
-                                      size={14}
-                                      aria-hidden="true"
-                                      className="shrink-0 text-zinc-500 transition group-hover:text-zinc-200"
-                                    />
-                                  </a>
-                                )}
-                              </Tooltip>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="p-5 sm:p-8" aria-labelledby="rules-title">
-            <h2
-              id="rules-title"
-              className="text-base font-semibold text-zinc-100"
-            >
-              {rules.title}
+          <aside
+            className={`${cardClass} h-full px-5 py-6 sm:p-7`}
+            aria-label="Datacenter summary"
+          >
+            <h2 className="text-xl font-semibold leading-tight text-zinc-100">
+              Fartcore datacenter hardware:
             </h2>
 
-            <div className="mt-4 grid grid-cols-1 divide-y divide-white/[0.08] md:grid-cols-3 md:gap-6 md:divide-y-0">
-              {rules.items.map((rule) => (
-                <div
-                  key={rule.title}
-                  className="py-4 first:pt-0 last:pb-0 md:py-0"
-                >
-                  <h3 className="text-sm font-semibold text-zinc-100">
-                    {rule.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-6 text-zinc-400">
-                    {rule.text}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <footer className="mt-6 flex flex-col gap-4 px-1 text-sm text-zinc-400 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-3 max-sm:justify-between">
-            <div className="inline-flex items-center gap-2.5 font-semibold text-zinc-100">
+            <button
+              type="button"
+              className="relative mt-[18px] block aspect-[16/9] w-full cursor-zoom-in overflow-hidden rounded-[18px] text-left"
+              onClick={() =>
+                setLightboxImage({
+                  src: "/fartcore_datacenter_1.webp",
+                  alt: "Fartcore datacenter",
+                  width: 1600,
+                  height: 2133,
+                })
+              }
+              aria-label="Open larger view of the fartcore datacenter"
+            >
               <Image
-                className="block shrink-0 rounded-md"
+                className="object-cover object-center"
+                src="/fartcore_datacenter_1.webp"
+                alt="Fartcore datacenter"
+                fill
+                sizes="(min-width: 1024px) 400px, 90vw"
+              />
+            </button>
+            <p className="mt-2 text-sm text-zinc-500">
+              psst... you can click the photo for a bigger look ✨
+            </p>
+
+            <ul className="mt-[18px] space-y-1">
+              <li className="flex items-baseline justify-between gap-4 py-2.5 text-zinc-100 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
+                <strong className="font-semibold">1x Quadro RTX 8000</strong>
+                <span className="whitespace-nowrap text-zinc-400 max-sm:whitespace-normal">
+                  LLMs
+                </span>
+              </li>
+              <li className="flex items-baseline justify-between gap-4 py-2.5 text-zinc-100 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
+                <strong className="font-semibold">1x RTX 3090 Ti</strong>
+                <span className="whitespace-nowrap text-zinc-400 max-sm:whitespace-normal">
+                  Image generation
+                </span>
+              </li>
+              <li className="flex items-baseline justify-between gap-4 py-2.5 text-zinc-100 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
+                <strong className="font-semibold">1x RTX 4070 Ti Super</strong>
+                <span className="whitespace-nowrap text-zinc-400 max-sm:whitespace-normal">
+                  Image generation
+                </span>
+              </li>
+              <li className="flex items-baseline justify-between gap-4 py-2.5 text-zinc-100 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
+                <strong className="font-semibold">4x RTX A4000</strong>
+                <span className="whitespace-nowrap text-zinc-400 max-sm:whitespace-normal">
+                  Training
+                </span>
+              </li>
+            </ul>
+
+            <p className="mt-2.5 leading-7 text-zinc-400">
+              CPUs handle services like Outline, Fartgram, Copyparty, and other
+              lighter workloads, alongside a few more limited-use systems like
+              DGX Sparks.
+            </p>
+          </aside>
+        </section>
+
+        <section
+          className={`${cardClass} mt-5 px-5 py-6 sm:p-7`}
+          aria-labelledby="services-title"
+        >
+          <h2
+            id="services-title"
+            className="text-xl font-semibold leading-tight text-zinc-100"
+          >
+            What lives here
+          </h2>
+
+          <div className="mt-5 grid gap-5 overflow-x-auto pb-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(220px,0.7fr)]">
+            {mainServiceGroups.map((group) => (
+              <div key={group.title}>
+                <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-zinc-400">
+                  {categoryLabels[group.title] ?? group.title}
+                </h3>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  {group.services.map((service) => {
+                    const iconSrc = getServiceIcon(service.name);
+
+                    return (
+                      <a
+                        className="inline-flex items-center gap-2 rounded-full bg-[#222225] px-3 py-2.5 text-[0.95rem] font-semibold text-zinc-200 transition hover:-translate-y-px hover:bg-zinc-700 sm:gap-2.5 sm:px-3.5 sm:py-3"
+                        key={`${group.title}-${service.name}`}
+                        href={service.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={service.description}
+                        onMouseEnter={() => setHoveredService(service.name)}
+                        onMouseLeave={() => setHoveredService(null)}
+                      >
+                        {iconSrc ? (
+                          <img
+                            className="h-4 w-4 rounded-[4px] object-contain"
+                            src={iconSrc}
+                            alt=""
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {service.name}
+                        <ArrowUpRight size={14} />
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className={`${cardClass} mt-5 px-5 py-6 sm:p-7`}
+          aria-labelledby="rules-title"
+        >
+          <h2
+            id="rules-title"
+            className="text-xl font-semibold leading-tight text-zinc-100"
+          >
+            Usage rules
+          </h2>
+
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {rules.map((rule) => (
+              <div
+                key={rule.title}
+                className="rounded-2xl bg-[linear-gradient(180deg,#202022,#1b1b1e)] p-4"
+              >
+                <h3 className="text-sm font-semibold text-zinc-100">
+                  {rule.title}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-zinc-400">
+                  {rule.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <footer className="mt-6 flex flex-col gap-4 px-5 text-sm text-zinc-400 sm:px-1 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3 max-sm:justify-between">
+            <p className="inline-flex items-center gap-2.5 font-semibold text-zinc-100">
+              <Image
+                className="block rounded-md"
                 src="/favicon.png"
-                alt={site.name}
+                alt="gpu.garden favicon"
                 width={24}
                 height={24}
               />
-              <span>{site.name}</span>
-            </div>
-            <div className="flex items-center gap-2">
+              <span>gpu.garden</span>
+            </p>
+            <div className="flex items-center gap-3 max-sm:gap-2">
               {footerServices.map((service) => {
-                const Icon = service.footerIcon
-                  ? footerIconComponents[service.footerIcon]
-                  : ArrowUpRight;
+                const Icon =
+                  footerIcons[service.name as keyof typeof footerIcons] ??
+                  ArrowUpRight;
 
                 return (
-                  <Tooltip
+                  <a
                     key={`footer-${service.name}`}
-                    content={service.description ?? service.name}
-                    className="inline-flex"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#222225] text-zinc-200 transition hover:-translate-y-px hover:bg-zinc-700"
+                    href={service.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={service.description ?? service.name}
+                    aria-label={service.name}
                   >
-                    {(triggerProps) => (
-                      <a
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-zinc-200 transition hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                        href={service.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={service.name}
-                        aria-describedby={triggerProps["aria-describedby"]}
-                        onMouseEnter={triggerProps.onMouseEnter}
-                        onMouseLeave={triggerProps.onMouseLeave}
-                        onFocus={triggerProps.onFocus}
-                        onBlur={triggerProps.onBlur}
-                      >
-                        <Icon size={16} aria-hidden="true" />
-                      </a>
-                    )}
-                  </Tooltip>
+                    <Icon size={16} />
+                  </a>
                 );
               })}
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 lg:justify-end">
+          <div className="flex flex-col gap-2 lg:items-end">
             <span>
-              {site.name} is a{" "}
+              gpu.garden is a{" "}
               <a
-                className="text-yellow-400 transition hover:text-yellow-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                href={site.operatorHref}
+                className="text-yellow-400 transition hover:text-yellow-300"
+                href="https://fartcore.ai/"
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noreferrer"
               >
-                {site.operatorName}
+                fartcore
               </a>{" "}
               service
             </span>
-            <span className="tabular-nums text-zinc-500">
-              {copyrightLabel}
-            </span>
+            <span>© 2024-2026</span>
           </div>
         </footer>
       </main>
 
-      <LightboxModal
-        image={lightboxImage}
-        onClose={() => setLightboxImage(null)}
-      />
+      <div
+        className={`fixed inset-0 z-50 grid place-items-center p-6 transition-all duration-200 ${
+          lightboxImage
+            ? "pointer-events-auto visible opacity-100"
+            : "pointer-events-none invisible opacity-0"
+        }`}
+        aria-hidden={!lightboxImage}
+      >
+        <button
+          type="button"
+          className="absolute inset-0 bg-black/80"
+          onClick={() => setLightboxImage(null)}
+          aria-label="Close image lightbox"
+        />
+        <div
+          className={`relative z-10 inline-flex max-w-[min(94vw,1120px)] justify-center transition duration-200 ${
+            lightboxImage
+              ? "translate-y-0 scale-100 opacity-100"
+              : "translate-y-3 scale-[0.985] opacity-0"
+          }`}
+        >
+          {lightboxImage ? (
+            <Image
+              className="pointer-events-auto block h-auto max-h-[88vh] w-auto max-w-full rounded-[22px] object-contain shadow-[0_24px_80px_rgba(0,0,0,0.5)]"
+              src={lightboxImage.src}
+              alt={lightboxImage.alt}
+              width={lightboxImage.width}
+              height={lightboxImage.height}
+              sizes="94vw"
+            />
+          ) : null}
+        </div>
+      </div>
     </>
   );
 }

@@ -1,86 +1,54 @@
-# Service directory for gpu.garden.
-#
-# Quick edits:
-#   - Run `npm run manage -- list` to see current services, or `npm run manage -- help`
-#     for commands to add, remove, or toggle offline services.
-#   - After editing `offline = true` services by hand, run `npm run sync:probes`
-#     so `/api/service-status` knows which `*.gpu.garden` hosts to probe.
-#   - Run `npm run check` before opening a pull request.
-#
-# Supported fields per `[[services]]` block:
-#   category    (required) Section key from `[categories]` below (e.g. "ai", "services", "tools", "other").
-#   name        (required) Unique display name across the whole file.
-#   href        (required) Full `https://` or `http://` URL.
-#   description (optional) Tooltip shown on hover and keyboard focus.
-#   icon        (optional) Local asset path under `/icons/...` (file must exist in `public/icons/`).
-#   hoverIcon   (optional) Alternate `/icons/...` asset shown on hover when the service is online.
-#   footerIcon  (optional) Icon key for `category = "other"` footer links:
-#                          coffee, twitch, globe, heart, message-circle, external.
-#   offline     (optional) Set `offline = true` for `https://*.gpu.garden` services currently down;
-#                          they render as `Offline` until `/api/service-status` detects them back up.
-#
-# Notes:
-#   - Sections appear in the order categories first show up in `[[services]]`.
-#   - Entries with `category = "other"` render as icon buttons in the footer.
+# categories: ai, services, tools
+# avoid touching other
+# even if things are changed this shouldn't break
 
-[categories]
-ai = "AI"
-services = "Services"
-tools = "Tools"
-other = "Other"
+#[[services]]
+#category = "ai"
+#name = "SwarmUI"
+#href = "https://swarmui.gpu.garden/"
+#description = "Image generation in a convenient interface with ComfyUI"
 
-[[services]]
-category = "ai"
-name = "SwarmUI"
-href = "https://swarmui.gpu.garden/"
-description = "Image generation in a convenient interface with ComfyUI"
-icon = "/icons/swarmui.ico"
-hoverIcon = "/icons/swarmiku.ico"
-offline = true
+#[[services]]
+#category = "ai"
+#name = "MooshieUI"
+#href = "https://mooshieui.gpu.garden/"
+#description = "WIP interface powered by ComfyUI"
 
 [[services]]
 category = "ai"
 name = "ComfyUI (CPU)"
 href = "https://comfyui.gpu.garden/"
 description = "ComfyUI running on CPU"
-icon = "/icons/comfyui.png"
 
-[[services]]
-category = "ai"
-name = "Open WebUI"
-href = "https://oui.gpu.garden/"
-description = "Open WebUI instance for using tiny to medium sized LLMs"
-icon = "/icons/oui.svg"
-offline = true
+#[[services]]
+#category = "ai"
+#name = "Open WebUI"
+#href = "https://oui.gpu.garden/"
+#description = "Open WebUI instance for using tiny to medium sized LLMs"
 
-[[services]]
-category = "ai"
-name = "SillyTavern"
-href = "https://novel.gpu.garden/"
-description = "Instance of SillyTavern"
-icon = "/icons/novel.ico"
-offline = true
+#[[services]]
+#category = "ai"
+#name = "SillyTavern"
+#href = "https://novel.gpu.garden/"
+#description = "Instance of SillyTavern"
 
 [[services]]
 category = "ai"
 name = "JupyterHub"
 href = "https://jupyterhub.gpu.garden/"
 description = "JupyterHub instance for running notebooks"
-icon = "/icons/jupyterhub.svg"
 
 [[services]]
 category = "ai"
 name = "Farterrogator"
 href = "https://tagger.gpu.garden/"
 description = "Image captioning with Danbooru tags"
-icon = "/icons/tagger.webp"
 
 [[services]]
 category = "services"
 name = "Outline"
 href = "https://docs.gpu.garden/"
 description = "Outline instance for sharing documentation"
-icon = "/icons/docs.svg"
 
 [[services]]
 category = "services"
@@ -88,20 +56,17 @@ name = "🎉 Copyparty"
 href = "https://copy.gpu.garden/"
 description = "File sharing service hosted in the datacenter"
 
-[[services]]
-category = "services"
-name = "Fartgram"
-href = "https://fartgram.gpu.garden/"
-description = "Image sharing service for AI art"
-icon = "/icons/fartgram.ico"
-offline = true
+#[[services]]
+#category = "services"
+#name = "Fartgram"
+#href = "https://fartgram.gpu.garden/"
+#description = "Image sharing service for AI art"
 
 [[services]]
 category = "services"
 name = "Hedgedoc"
 href = "https://rentry.gpu.garden/"
 description = "Text sharing service for AI art"
-icon = "/icons/rentry.svg"
 
 [[services]]
 category = "services"
@@ -121,12 +86,11 @@ name = "Stats"
 href = "https://stats.gpu.garden/"
 description = "Grafana metrics"
 
-[[services]]
-category = "tools"
-name = "Prompt History"
-href = "https://prompts.gpu.garden/"
-description = "Prompt history"
-offline = true
+#[[services]]
+#category = "tools"
+#name = "Prompt History"
+#href = "https://prompts.gpu.garden/"
+#description = "Prompt history"
 
 [[services]]
 category = "tools"
@@ -139,11 +103,9 @@ category = "other"
 name = "Buymeacoffee"
 href = "https://buymeacoffee.com/astromahdi"
 description = "Donate for better GPUs"
-footerIcon = "coffee"
 
 [[services]]
 category = "other"
 name = "Twitch"
 href = "https://www.twitch.tv/gpugarden"
 description = "Sometimes streaming"
-footerIcon = "twitch"
