@@ -55,10 +55,10 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
 
   return (
     <>
-      <main className="mx-auto w-full max-w-[1120px] px-0 py-10 pb-14 sm:px-5">
-        <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.85fr)] lg:items-stretch">
+      <main className="mx-auto w-full max-w-[1120px] px-0 py-6 pb-10 sm:px-5 sm:py-10 sm:pb-14">
+        <section className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.85fr)] lg:items-stretch">
           <div
-            className={`${cardClass} flex h-full flex-col px-5 py-6 sm:rounded-[32px] sm:p-8 md:p-12`}
+            className={`${cardClass} flex h-full flex-col px-5 py-5 sm:rounded-[32px] sm:p-8 md:p-12`}
           >
             <div>
               <div>
@@ -67,7 +67,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                     W
                     <button
                       type="button"
-                      className="absolute left-[-0.31em] top-[0.10em] z-10 flex h-[0.44em] w-[0.44em] cursor-pointer items-center justify-center text-zinc-100 transition hover:text-zinc-400"
+                      className="absolute left-[-0.27em] top-[0.10em] z-10 flex h-[0.38em] w-[0.38em] cursor-pointer items-center justify-center text-zinc-100 transition hover:text-zinc-400 sm:left-[-0.36em] sm:h-[0.44em] sm:w-[0.44em] md:left-[-0.34em] lg:left-[-0.32em] xl:left-[-0.31em]"
                       onClick={() =>
                         setLightboxImage({
                           src: "/gpu-gardener.webp",
@@ -84,7 +84,8 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                       />
                     </button>
                   </span>
-                  ho would&apos;ve known AI playgrounds could be free?
+                  ho would&apos;ve known AI playgrounds
+                  <span className="block pt-[0.1em]">could be free?</span>
                 </h1>
               </div>
               <p className="mt-[22px] max-w-[42rem] text-[1.05rem] leading-7 text-zinc-400">
@@ -93,7 +94,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
               </p>
             </div>
 
-            <div className="mt-[30px] lg:mt-auto">
+            <div className="mt-6 sm:mt-[30px] lg:mt-auto">
               <div className="flex flex-wrap gap-3">
                 <a
                   className="inline-flex items-center gap-2.5 rounded-full bg-yellow-400 px-[18px] py-[14px] font-semibold text-zinc-950 transition hover:-translate-y-px hover:bg-yellow-300"
@@ -120,7 +121,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
           </div>
 
           <aside
-            className={`${cardClass} h-full px-5 py-6 sm:p-7`}
+            className={`${cardClass} h-full px-5 py-5 sm:p-7`}
             aria-label="Datacenter summary"
           >
             <h2 className="text-xl font-semibold leading-tight text-zinc-100">
@@ -188,7 +189,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
         </section>
 
         <section
-          className={`${cardClass} mt-5 px-5 py-6 sm:p-7`}
+          className={`${cardClass} mt-2 px-5 py-4 sm:mt-5 sm:py-6 sm:p-7`}
           aria-labelledby="services-title"
         >
           <h2
@@ -198,7 +199,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
             What lives here
           </h2>
 
-          <div className="mt-5 grid gap-5 overflow-x-auto pb-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(220px,0.7fr)]">
+          <div className="mt-4 grid gap-4 overflow-x-auto pb-2 sm:mt-5 sm:gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(220px,0.7fr)]">
             {mainServiceGroups.map((group) => (
               <div key={group.title}>
                 <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-zinc-400">
@@ -268,7 +269,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
         </section>
 
         <section
-          className={`${cardClass} mt-5 px-5 py-6 sm:p-7`}
+          className={`${cardClass} mt-2 px-5 py-4 sm:mt-5 sm:py-6 sm:p-7`}
           aria-labelledby="rules-title"
         >
           <h2
@@ -278,7 +279,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
             Usage rules
           </h2>
 
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <div className="mt-4 grid gap-3 sm:mt-5 sm:gap-4 md:grid-cols-3">
             {rules.map((rule) => (
               <div
                 key={rule.title}
@@ -295,7 +296,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
           </div>
         </section>
 
-        <footer className="mt-6 flex flex-col gap-4 px-5 text-sm text-zinc-400 sm:px-1 lg:flex-row lg:items-end lg:justify-between">
+        <footer className="mt-4 flex flex-col gap-4 px-5 text-sm text-zinc-400 sm:mt-6 sm:px-1 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-wrap items-center gap-3 max-sm:justify-between">
             <p className="inline-flex items-center gap-2.5 font-semibold text-zinc-100">
               <Image
