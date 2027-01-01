@@ -229,6 +229,28 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                   {group.services.map((service) => {
                     const iconSrc = getServiceIcon(service.name);
 
+                    if (service.disabled) {
+                      return (
+                        <span
+                          key={`${group.title}-${service.name}`}
+                          className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-[#222225] px-3 py-2.5 text-[0.95rem] font-semibold text-zinc-600 opacity-60 sm:gap-2.5 sm:px-3.5 sm:py-3"
+                          title={service.description}
+                          aria-disabled="true"
+                        >
+                          {iconSrc ? (
+                            <img
+                              className="h-4 w-4 rounded-[4px] object-contain grayscale"
+                              src={iconSrc}
+                              alt=""
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                          {service.name}
+                          <ArrowUpRight size={14} />
+                        </span>
+                      );
+                    }
+
                     return (
                       <a
                         className="inline-flex items-center gap-2 rounded-full bg-[#222225] px-3 py-2.5 text-[0.95rem] font-semibold text-zinc-200 transition hover:-translate-y-px hover:bg-zinc-700 sm:gap-2.5 sm:px-3.5 sm:py-3"
@@ -304,6 +326,20 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                 const Icon =
                   footerIcons[service.name as keyof typeof footerIcons] ??
                   ArrowUpRight;
+
+                if (service.disabled) {
+                  return (
+                    <span
+                      key={`footer-${service.name}`}
+                      className="inline-flex h-11 w-11 shrink-0 cursor-not-allowed items-center justify-center rounded-2xl bg-[#222225] text-zinc-600 opacity-60"
+                      title={service.description ?? service.name}
+                      aria-label={service.name}
+                      aria-disabled="true"
+                    >
+                      <Icon size={16} />
+                    </span>
+                  );
+                }
 
                 return (
                   <a

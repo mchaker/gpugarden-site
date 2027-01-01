@@ -7,6 +7,7 @@ export type ServiceLink = {
   name: string;
   href: string;
   description?: string;
+  disabled?: boolean;
 };
 
 export type ServiceGroup = {
@@ -29,7 +30,8 @@ function isServiceLink(value: unknown): value is ServiceLink {
     typeof candidate.name === "string" &&
     typeof candidate.href === "string" &&
     (candidate.description === undefined ||
-      typeof candidate.description === "string")
+      typeof candidate.description === "string") &&
+    (candidate.disabled === undefined || typeof candidate.disabled === "boolean")
   );
 }
 
