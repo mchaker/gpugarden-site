@@ -63,14 +63,6 @@ description = "File sharing service hosted in the datacenter"
 
 [[services]]
 category = "services"
-name = "Fartgram"
-href = "https://fartgram.gpu.garden/"
-description = "Image sharing service for AI art"
-icon = "/icons/fartgram.ico"
-disabled = true
-
-[[services]]
-category = "services"
 name = "Hedgedoc"
 href = "https://rentry.gpu.garden/"
 description = "Text sharing service for AI art"

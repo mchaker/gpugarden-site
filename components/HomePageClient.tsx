@@ -180,7 +180,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
             </ul>
 
             <p className="mt-2.5 leading-7 text-zinc-400">
-              CPUs handle services like Outline, Fartgram, Copyparty, and other
+              CPUs handle services like Outline, Copyparty, and other
               lighter workloads, alongside a few more limited-use systems like
               DGX Sparks.
             </p>
