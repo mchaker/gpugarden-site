@@ -1,0 +1,25 @@
+name: Site issue or content update
+description: Report a bug or request changes to the notice banner, hardware list, rules, or site code.
+title: "[Site] "
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Notice banner
+        - Hardware list
+        - Usage rules
+        - UI bug or layout issue
+        - Build, CI, or CLI tooling
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: What should change or what went wrong?
+      description: Include steps to reproduce, screenshots, or the exact updated wording.
+    validations:
+      required: true

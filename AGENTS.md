@@ -1,44 +1,79 @@
 # AGENTS.md
 
-## Project snapshot
-- Next.js 16 App Router site with a single route in `app/page.tsx` and route loading skeleton in `app/loading.tsx`.
-- Server-side data loading runs in `app/page.tsx`, calling `getServiceGroups()` from `lib/services.ts` and passing grouped data into `components/HomePageClient.tsx`.
-- `app/services.toml` is the single content source for the service directory.
+Canonical instructions for AI coding agents working on `gpu.garden` (`mchaker/gpugarden-site`).
+
+## Project snapshot and architecture
+- Next.js 16 App Router site with one route (`app/page.tsx`), a route loading skeleton (`app/loading.tsx`), and one Edge API route (`app/api/service-status/route.ts`).
+- **Content-first design:** nearly all routine updates live in TOML files rather than React components:
+  - `app/services.toml`: categories, hosted services, tooltips, icons, hover icons, footer icons, and `offline = true` flags.
+  - `app/site.toml`: site titles/metadata, top notice banner, hero CTAs and easter egg, hardware photo and list rows, and usage rules.
+- **Server-to-client data flow:**
+  1. `app/layout.tsx` (`generateMetadata()`) and `app/page.tsx` read `app/site.toml` via `lib/site.ts` and `app/services.toml` via `lib/services.ts` using Node's `fs/promises` + `smol-toml`.
+  2. `app/page.tsx` passes typed props (`serviceGroups`, `categoryLabels`, `siteConfig`, `currentYear`) into `components/HomePageClient.tsx`.
+  3. If any visible service has `offline = true`, `HomePageClient.tsx` fetches `/api/service-status` once on mount and swaps matching services from `Offline` to live links when `"online"`.
+  4. `app/api/service-status/route.ts` runs on the Edge runtime (`runtime = "edge"`), which cannot read files from disk, so it imports the generated `OFFLINE_PROBE_TARGETS` allow-list from `lib/probe-targets.generated.ts` (re-exported via `lib/service-status.ts`).
 
 ## Essential commands
-- Install dependencies: `npm install`
-- Start local dev server: `npm run dev`
-- Typecheck: `npx tsc --noEmit`
+- Full verification gate (run before committing/opening a PR): `npm run check`
+  (runs `validate`, `typecheck`, `lint`, `test`, and `build` in sequence)
+- Content management CLI: `npm run manage -- help`
+  - Inspect services & notice: `npm run manage -- list`
+  - Probe live service health: `npm run manage -- check-live`
+  - Add/remove/toggle offline: `npm run manage -- add ...`, `remove ...`, `offline ...`, `online ...`
+  - Toggle/edit top banner: `npm run manage -- notice --enable|--disable ...`
+- Sync Edge probe allow-list after manual `app/services.toml` edits: `npm run sync:probes`
+- Validate TOML schemas, asset paths, image decode budgets, SVG safety, and probe sync: `npm run validate`
+- Typecheck: `npm run typecheck`
 - Lint and accessibility check: `npm run lint`
-- Production build: `npm run build`
-- Start production server: `npm run start`
+- Unit tests: `npm test`
+- Local dev server (`http://localhost:3000`): `npm run dev`
+- Production build (`next build --webpack`): `npm run build`
 
-## Important gotchas
-- Production build uses `next build --webpack` (`package.json`), not Turbopack.
-- `lib/services.ts` reads `app/services.toml` via `readFile(join(process.cwd(), "app", "services.toml"), "utf8")` and accepts only valid `http:` or `https:` URLs, skipping malformed entries. Services with `offline = true` render as disabled `Offline` rows until live probes report them online.
-- `app/api/service-status/route.ts` runs on the Edge runtime (`runtime = "edge"`) with `Cache-Control: public, s-maxage=60, stale-while-revalidate=120` and probes only the fixed allow-list in `lib/service-status.ts` (never client-supplied URLs).
-- Redirects to Cloudflare Access login (`*.cloudflareaccess.com` / `/cdn-cgi/access/login`, such as `swarmui.gpu.garden`) are classified as `"gated"` so services stay marked `Offline` unless optional `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` env vars are configured on Cloudflare Pages for automated probing.
-- Category ordering follows insertion order in `app/services.toml`. The `other` category renders in the footer rather than the main directory.
-- `eslint.config.mjs` enables `eslint-config-next/core-web-vitals` (including `jsx-a11y` and React Hooks rules) and `eslint-config-next/typescript`.
-- Service icons include `.ico` and `.svg` assets; render them with `next/image` passing explicit `width`/`height` and `unoptimized`.
+## Task playbook
+| Task | Preferred CLI or files to edit | Verification |
+| --- | --- | --- |
+| Add, remove, or edit a service | `npm run manage -- add/remove ...` or edit `app/services.toml` (+ `npm run sync:probes` if `offline` changed) | `npm run check` |
+| Mark a `*.gpu.garden` service offline/online | `npm run manage -- offline --name "..."` / `online --name "..."` | `npm run check` |
+| Check which services are actually up | `npm run manage -- check-live` | Review mismatches printed in table |
+| Update or hide the top notice banner | `npm run manage -- notice ...` or edit `[notice]` in `app/site.toml` | `npm run check` |
+| Add a service icon | Drop file in `public/icons/` (`<= 256px`, `<= 256 KB`), set `icon = "/icons/..."` in `app/services.toml` | `npm run check` |
+| Update hardware rows, rules, or hero CTAs | Edit `app/site.toml` (update image pixel dimensions if replacing photos) | `npm run check` |
+| Add a new footer icon shape | Add icon name to `FOOTER_ICON_NAMES` in `lib/services.ts` + `scripts/validate.mjs` and map it in `footerIconComponents` in `components/HomePageClient.tsx` | `npm run check` |
+| Change layout, styles, or primitives | Edit `components/`, `app/loading.tsx`, `app/globals.css` following the UI rules below | `npm run check` |
 
-## Code organization
-- `app/layout.tsx`: root layout, metadata, `Inter` font, dark gradient body styling, and `<GravityGrid />`.
-- `app/page.tsx`: async server component loading `app/services.toml` and rendering `HomePageClient`.
-- `app/loading.tsx`: route-level loading skeleton built with `<Skeleton />`.
-- `app/api/service-status/route.ts`: Edge API endpoint probing relocating services and returning cached `"online"`, `"offline"`, or `"gated"` statuses.
-- `app/services.toml`: service catalog consumed by `lib/services.ts`.
+## Important gotchas and invariants
+- **Production bundler:** `package.json` pins `next build --webpack` instead of Turbopack. Keep that flag unless intentionally migrating and testing Cloudflare Pages compatibility.
+- **Edge probe allow-list (`lib/probe-targets.generated.ts`):** Do not edit `lib/probe-targets.generated.ts` by hand. `scripts/sync-probe-targets.mjs` generates it from `offline = true` entries in `app/services.toml` whose `href` is strictly `https://gpu.garden` or `https://*.gpu.garden` (SSRF protection; `/api/service-status` never accepts client-supplied URLs). `predev` and `prebuild` auto-sync locally, while `npm run validate` (and CI) fails if the committed file is stale.
+- **Image decode memory crash prevention:** An earlier version crashed WebKitGTK and Chromium renderers due to ~118 MB of decoded textures. Keep page photos in `public/` at `<= 1600px` (`<= 2400px` and `<= 1 MB` enforced by `npm run validate`) and service icons at `<= 256px` (`<= 1024px` and `<= 256 KB` enforced). Use `next/image` with lazy lightbox loading; pass `width`, `height`, and `unoptimized` on service icons (`.ico`/`.svg`).
+- **Cloudflare Access `"gated"` status:** Redirects to `*.cloudflareaccess.com` or `/cdn-cgi/access/login` are classified as `"gated"`, keeping services `Offline` unless optional `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` env vars are configured on Cloudflare Pages (only sent to `https://*.gpu.garden` URLs).
+- **Category ordering & footer:** Sections render in the order categories first appear in `app/services.toml`, using display headers from `[categories]`. The `other` category renders in the footer instead of the main directory.
+- **Unique service names:** `/api/service-status` keys statuses by `service.name`, so `name` values must be unique across `app/services.toml`.
+- **Authorship & plain ASCII:** Do not add personal maintainer credits, contact links, AI attribution, em dashes, or curly quotes to UI copy, docs, or commits. Use plain ASCII (`-` or `,`) in authored prose.
+- **ESLint rules:** `eslint.config.mjs` enables `eslint-config-next/core-web-vitals` (including `jsx-a11y` and React Hooks rules) and `eslint-config-next/typescript`.
+
+## Codebase map
+- `app/services.toml`: Service directory source of truth (categories, services, tooltips, icons, `offline` flags).
+- `app/site.toml`: Landing-page content source of truth (site metadata, notice banner, hero CTAs, easter egg, hardware rows, usage rules).
+- `app/layout.tsx`: Root layout, dynamic metadata from `getSiteConfig()`, `Inter` font, dark gradient body styling, and `<GravityGrid />`.
+- `app/page.tsx`: Async server component loading `app/services.toml` and `app/site.toml` and rendering `HomePageClient`.
+- `app/loading.tsx`: Route-level loading skeleton built with `<Skeleton />`.
+- `app/api/service-status/route.ts`: Edge API endpoint probing `OFFLINE_PROBE_TARGETS` (`Cache-Control: public, s-maxage=60, stale-while-revalidate=120`).
 - `app/globals.css`: Tailwind v4 import and root dark theme styles.
-- `components/HomePageClient.tsx`: landing-page UI (server-move notice, hero, datacenter hardware, service directory with live status detection, usage rules, footer, and lightbox trigger state).
-- `components/GravityGrid.tsx`: interactive canvas particle-field background (`-z-10`, respects `prefers-reduced-motion`).
-- `components/ui/Spinner.tsx`: shared `<Spinner />` primitive.
-- `components/ui/Skeleton.tsx`: shared `<Skeleton />` primitive.
-- `components/ui/InfoTip.tsx`: shared portaled `<InfoTip />` and `<Tooltip />` primitives.
-- `components/ui/LightboxModal.tsx`: shared portaled `<LightboxModal />` with fixed aspect-ratio frame, `<Skeleton />` + `<Spinner />` loading overlay, Escape/backdrop close, and focus restoration.
-- `lib/services.ts`: TOML parsing, HTTP/HTTPS URL validation, optional `offline` flag parsing, and category grouping.
-- `lib/service-status.ts`: strict `*.gpu.garden` allow-list and response helpers for `/api/service-status`.
-- `eslint.config.mjs`: ESLint 9 flat config.
-- `public/`: static assets (`fartcore_datacenter_1.webp`, `gpu-gardener.webp`, `favicon.png`, `logo.webp`, `icons/`).
+- `components/HomePageClient.tsx`: Landing-page UI (notice, hero, datacenter hardware, service directory with live status detection, usage rules, footer, lightbox trigger).
+- `components/GravityGrid.tsx`: Interactive canvas particle-field background (`-z-10`, respects `prefers-reduced-motion`).
+- `components/ui/{Spinner,Skeleton,InfoTip,LightboxModal}.tsx`: Shared UI primitives.
+- `lib/services.ts`: Reads, validates, and groups `app/services.toml`.
+- `lib/site.ts`: Reads and validates `app/site.toml`.
+- `lib/probe-targets.generated.ts`: Generated Edge-safe allow-list for offline probes.
+- `lib/service-status.ts`: Status types, Access redirect detection, and re-exported `OFFLINE_PROBE_TARGETS`.
+- `scripts/sync-probe-targets.mjs`: Generates and checks `lib/probe-targets.generated.ts`.
+- `scripts/validate.mjs`: Validates TOML schemas, local asset paths, image budgets, SVG XSS safety, and probe sync.
+- `scripts/manage.mjs`: Contributor CLI (`list`, `add`, `remove`, `set-offline`/`offline`/`online`, `notice`, `check-live`).
+- `tests/*.test.mjs`: Node test suite (`node --test`) for probe sync, validator, and CLI helpers.
+- `.github/workflows/ci.yml`: CI workflow running `validate`, `typecheck`, `lint`, `test`, and `build`.
+- `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`, `CONTRIBUTING.md`: Community contribution templates and guide.
+- `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/project.mdc`: Cross-tool pointers referencing this file.
+- `public/`: Static assets (`fartcore_datacenter_1.webp`, `gpu-gardener.webp`, `favicon.png`, `logo.webp`, `icons/`).
 
 ## UI and Design Language Rules (Mandatory)
 All LLM agents MUST strictly enforce these rules on all UI work (components, pages, modals, CSS, copy, and docs) while preserving 100% feature parity, **unless the user explicitly requests something that overrides a specific rule**. When a user explicitly asks for an exception, deviate only on that specific rule and continue following all others.
@@ -56,5 +91,5 @@ All LLM agents MUST strictly enforce these rules on all UI work (components, pag
 
 ### UI Change Checklist
 - Search touched files and docs for `border-l-`, nested modals/z-index stacking, native `title=`, ad-hoc `animate-spin` outside `components/ui/Spinner.tsx`, unicode spinners, bare `"Loading..."` text, un-sized media frames, em dashes, and filler copy.
-- Keep shared primitives (`components/ui/{Spinner,Skeleton,InfoTip,LightboxModal}.tsx`) and docs (`AGENTS.md`, `README.md`) aligned with any UI changes.
-- Before finishing, run `npx tsc --noEmit`, `npm run lint`, and `npm run build` and confirm zero errors or accessibility warnings.
+- Keep shared primitives (`components/ui/{Spinner,Skeleton,InfoTip,LightboxModal}.tsx`) and docs (`AGENTS.md`, `README.md`, `CONTRIBUTING.md`) aligned with any UI changes.
+- Before finishing, run `npm run check` (`validate`, `typecheck`, `lint`, `test`, `build`) and confirm zero errors or accessibility warnings.

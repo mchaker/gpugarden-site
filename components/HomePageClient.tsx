@@ -1,80 +1,41 @@
 "use client";
 
-import { ArrowUpRight, Coffee, Leaf, Maximize2, Twitch } from "lucide-react";
+import {
+  ArrowUpRight,
+  Coffee,
+  Globe,
+  Heart,
+  Leaf,
+  Maximize2,
+  MessageCircle,
+  Twitch,
+  type LucideIcon,
+} from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   isServiceProbeStatus,
   type ServiceProbeStatus,
 } from "../lib/service-status";
-import type { ServiceGroup, ServiceLink } from "../lib/services";
+import type {
+  FooterIconName,
+  ServiceGroup,
+  ServiceLink,
+} from "../lib/services";
+import type { SiteConfig } from "../lib/site";
 import { InfoTip, Tooltip } from "./ui/InfoTip";
 import LightboxModal, { type LightboxImage } from "./ui/LightboxModal";
 import Skeleton from "./ui/Skeleton";
 import Spinner from "./ui/Spinner";
 
-const hardwareRows = [
-  {
-    count: "1x",
-    name: "Quadro RTX 8000",
-    workload: "LLMs",
-  },
-  {
-    count: "1x",
-    name: "RTX 3090 Ti",
-    workload: "Image generation",
-  },
-  {
-    count: "1x",
-    name: "RTX 4070 Ti Super",
-    workload: "Image generation",
-  },
-  {
-    count: "4x",
-    name: "RTX A4000",
-    workload: "Training",
-  },
-];
-
-const rules = [
-  {
-    title: "Follow US law",
-    text: "gpu.garden is hosted in the United States. Do not create, upload, share, request, or consume content that violates US or applicable law.",
-  },
-  {
-    title: "Do not abuse shared resources",
-    text: "Resources are shared across the community. Do not abuse the file server, monopolize compute, or bypass usage limits.",
-  },
-  {
-    title: "No harassment or hate speech",
-    text: "Hate speech, harassment, threats, and targeted abuse are prohibited on and off the service.",
-  },
-];
-
-const categoryLabels: Record<string, string> = {
-  ai: "AI",
-  services: "Services",
-  tools: "Tools",
-  other: "Other",
+const footerIconComponents: Record<FooterIconName, LucideIcon> = {
+  coffee: Coffee,
+  twitch: Twitch,
+  globe: Globe,
+  heart: Heart,
+  "message-circle": MessageCircle,
+  external: ArrowUpRight,
 };
-
-const serviceIcons: Record<string, string> = {
-  SwarmUI: "/icons/swarmui.ico",
-  MooshieUI: "/icons/mooshieui.png",
-  "ComfyUI (CPU)": "/icons/comfyui.png",
-  "Open WebUI": "/icons/oui.svg",
-  SillyTavern: "/icons/novel.ico",
-  JupyterHub: "/icons/jupyterhub.svg",
-  Farterrogator: "/icons/tagger.webp",
-  Outline: "/icons/docs.svg",
-  Fartgram: "/icons/fartgram.ico",
-  Hedgedoc: "/icons/rentry.svg",
-};
-
-const footerIcons = {
-  Buymeacoffee: Coffee,
-  Twitch,
-} as const;
 
 type ProbeState = {
   done: boolean;
@@ -83,9 +44,17 @@ type ProbeState = {
 
 type HomePageClientProps = {
   serviceGroups: ServiceGroup[];
+  categoryLabels: Record<string, string>;
+  siteConfig: SiteConfig;
+  currentYear: number;
 };
 
-export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
+export default function HomePageClient({
+  serviceGroups,
+  categoryLabels,
+  siteConfig,
+  currentYear,
+}: HomePageClientProps) {
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(
     null,
   );
@@ -158,40 +127,54 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
   const isServiceOffline = (service: ServiceLink) =>
     Boolean(service.offline) && probeState.statuses[service.name] !== "online";
 
-  const swarmService = mainServiceGroups
-    .flatMap((group) => group.services)
-    .find((service) => service.name === "SwarmUI");
-  const swarmOffline = swarmService ? isServiceOffline(swarmService) : false;
+  const { site, notice, hero, hardware, rules } = siteConfig;
 
-  const getServiceIcon = (name: string, offline: boolean) => {
-    if (!offline && name === "SwarmUI" && hoveredService === "SwarmUI") {
-      return "/icons/swarmiku.ico";
+  const secondaryService = hero.secondaryCta.enabled
+    ? mainServiceGroups
+        .flatMap((group) => group.services)
+        .find((service) => service.name === hero.secondaryCta.serviceName)
+    : undefined;
+  const secondaryOffline = secondaryService
+    ? isServiceOffline(secondaryService)
+    : false;
+
+  const getServiceIcon = (service: ServiceLink, offline: boolean) => {
+    if (!offline && service.hoverIcon && hoveredService === service.name) {
+      return service.hoverIcon;
     }
-    return serviceIcons[name];
+    return service.icon;
   };
+
+  const headlineFirstChar = site.headline.slice(0, 1);
+  const headlineRest = site.headline.slice(1);
+  const copyrightLabel =
+    currentYear > site.copyrightStartYear
+      ? `© ${site.copyrightStartYear}-${currentYear}`
+      : `© ${site.copyrightStartYear}`;
 
   return (
     <>
       <main className="mx-auto w-full max-w-[1120px] px-4 py-8 pb-12 sm:px-6 sm:py-10">
         <div className="rounded-2xl border border-white/[0.08] bg-[#121215]/92 shadow-[0_12px_36px_-12px_rgba(0,0,0,0.65)]">
-          <div
-            role="status"
-            aria-label="Server relocation notice"
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-t-2xl border-b border-white/[0.08] bg-amber-400/[0.05] px-5 py-3 text-sm sm:px-8"
-          >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex shrink-0 items-center rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
-                Server move
-              </span>
-              <p className="text-zinc-300">
-                GPU nodes are relocating. Offline services return automatically
-                as they come back up.
-              </p>
+          {notice.enabled ? (
+            <div
+              role="status"
+              aria-label="Site status notice"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-t-2xl border-b border-white/[0.08] bg-amber-400/[0.05] px-5 py-3 text-sm sm:px-8"
+            >
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex shrink-0 items-center rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+                  {notice.badge}
+                </span>
+                <p className="text-zinc-300">{notice.message}</p>
+              </div>
+              {notice.eta ? (
+                <span className="tabular-nums text-xs font-medium text-zinc-400">
+                  {notice.eta}
+                </span>
+              ) : null}
             </div>
-            <span className="tabular-nums text-xs font-medium text-zinc-400">
-              Rough ETA: February
-            </span>
-          </div>
+          ) : null}
 
           <section
             aria-labelledby="hero-title"
@@ -200,41 +183,46 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
             <div className="flex h-full flex-col justify-between">
               <div>
                 <p className="text-xs font-medium tracking-wide text-zinc-400">
-                  gpu.garden · fartcore datacenter
+                  {site.eyebrow}
                 </p>
 
                 <h1
                   id="hero-title"
                   className="mt-4 max-w-[12ch] text-[clamp(2.25rem,5.2vw,3.9rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-zinc-100 max-lg:max-w-none"
                 >
-                  <span className="relative inline-block">
-                    F
-                    <button
-                      type="button"
-                      className="absolute left-[-0.31em] top-[0.04em] z-10 flex h-[0.44em] w-[0.44em] cursor-pointer items-center justify-center rounded-sm text-zinc-100 transition hover:text-yellow-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                      onClick={() =>
-                        setLightboxImage({
-                          src: "/gpu-gardener.webp",
-                          alt: "GPU gardener",
-                          width: 1600,
-                          height: 2057,
-                        })
-                      }
-                      aria-label="Open larger view of the GPU gardener"
-                    >
-                      <Leaf
-                        className="h-full w-full rotate-[160deg]"
-                        strokeWidth={2.2}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </span>
-                  ree community AI services
+                  {hero.easterEgg.enabled && headlineFirstChar ? (
+                    <>
+                      <span className="relative inline-block">
+                        {headlineFirstChar}
+                        <button
+                          type="button"
+                          className="absolute left-[-0.31em] top-[0.04em] z-10 flex h-[0.44em] w-[0.44em] cursor-pointer items-center justify-center rounded-sm text-zinc-100 transition hover:text-yellow-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+                          onClick={() =>
+                            setLightboxImage({
+                              src: hero.easterEgg.src,
+                              alt: hero.easterEgg.alt,
+                              width: hero.easterEgg.width,
+                              height: hero.easterEgg.height,
+                            })
+                          }
+                          aria-label={hero.easterEgg.ariaLabel}
+                        >
+                          <Leaf
+                            className="h-full w-full rotate-[160deg]"
+                            strokeWidth={2.2}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </span>
+                      {headlineRest}
+                    </>
+                  ) : (
+                    site.headline
+                  )}
                 </h1>
 
                 <p className="mt-4 max-w-[38rem] text-base leading-7 text-zinc-400">
-                  Self-hosted inference, notebooks, and utilities for the
-                  community.
+                  {site.tagline}
                 </p>
               </div>
 
@@ -242,54 +230,58 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                 <div className="inline-flex items-center gap-1.5">
                   <a
                     className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-semibold leading-5 text-zinc-950 transition hover:bg-yellow-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-                    href="https://discord.com/servers/dong-fang-project-ai-930499730843250783"
+                    href={hero.primaryCta.href}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <span>Join TouhouAI</span>
+                    <span>{hero.primaryCta.label}</span>
                     <ArrowUpRight size={15} aria-hidden="true" />
                   </a>
-                  <InfoTip
-                    label="Access instructions"
-                    content="Ask a user with the fartcore role in TouhouAI for access."
-                  />
+                  {hero.primaryCta.tipLabel && hero.primaryCta.tipContent ? (
+                    <InfoTip
+                      label={hero.primaryCta.tipLabel}
+                      content={hero.primaryCta.tipContent}
+                    />
+                  ) : null}
                 </div>
 
-                {swarmOffline ? (
-                  <Tooltip
-                    content="SwarmUI is offline during the server move (rough ETA: February)."
-                    className="inline-flex"
-                  >
-                    {(triggerProps) => (
-                      <button
-                        type="button"
-                        aria-disabled="true"
-                        aria-describedby={triggerProps["aria-describedby"]}
-                        onClick={(event) => event.preventDefault()}
-                        onMouseEnter={triggerProps.onMouseEnter}
-                        onMouseLeave={triggerProps.onMouseLeave}
-                        onFocus={triggerProps.onFocus}
-                        onBlur={triggerProps.onBlur}
-                        className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-sm font-medium leading-5 text-zinc-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                      >
-                        <span>SwarmUI</span>
-                        <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.05] px-2 py-[3px] text-[11px] font-medium leading-none text-zinc-400">
-                          Offline
-                        </span>
-                      </button>
-                    )}
-                  </Tooltip>
-                ) : (
-                  <a
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold leading-5 text-zinc-100 transition hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                    href={swarmService?.href ?? "https://swarmui.gpu.garden/"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>Open SwarmUI</span>
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
-                )}
+                {secondaryService ? (
+                  secondaryOffline ? (
+                    <Tooltip
+                      content={hero.secondaryCta.offlineTooltip}
+                      className="inline-flex"
+                    >
+                      {(triggerProps) => (
+                        <button
+                          type="button"
+                          aria-disabled="true"
+                          aria-describedby={triggerProps["aria-describedby"]}
+                          onClick={(event) => event.preventDefault()}
+                          onMouseEnter={triggerProps.onMouseEnter}
+                          onMouseLeave={triggerProps.onMouseLeave}
+                          onFocus={triggerProps.onFocus}
+                          onBlur={triggerProps.onBlur}
+                          className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-sm font-medium leading-5 text-zinc-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+                        >
+                          <span>{hero.secondaryCta.offlineLabel}</span>
+                          <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.05] px-2 py-[3px] text-[11px] font-medium leading-none text-zinc-400">
+                            Offline
+                          </span>
+                        </button>
+                      )}
+                    </Tooltip>
+                  ) : (
+                    <a
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold leading-5 text-zinc-100 transition hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+                      href={secondaryService.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>{hero.secondaryCta.label}</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
+                  )
+                ) : null}
               </div>
             </div>
 
@@ -301,7 +293,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                 id="hardware-title"
                 className="text-base font-semibold text-zinc-100"
               >
-                Datacenter hardware
+                {hardware.title}
               </h2>
 
               <button
@@ -309,13 +301,13 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                 className="group relative mt-4 block aspect-[16/9] w-full cursor-zoom-in overflow-hidden rounded-xl border border-white/[0.08] bg-zinc-900 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
                 onClick={() =>
                   setLightboxImage({
-                    src: "/fartcore_datacenter_1.webp",
-                    alt: "Fartcore datacenter",
-                    width: 1600,
-                    height: 2133,
+                    src: hardware.imageSrc,
+                    alt: hardware.imageAlt,
+                    width: hardware.imageWidth,
+                    height: hardware.imageHeight,
                   })
                 }
-                aria-label="Open larger view of the fartcore datacenter"
+                aria-label={hardware.imageAriaLabel}
               >
                 {!heroThumbLoaded ? (
                   <Skeleton className="absolute inset-0 rounded-none" />
@@ -324,8 +316,8 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                   className={`object-cover object-center transition duration-200 group-hover:scale-[1.015] motion-reduce:transform-none ${
                     heroThumbLoaded ? "opacity-100" : "opacity-0"
                   }`}
-                  src="/fartcore_datacenter_1.webp"
-                  alt="Fartcore datacenter"
+                  src={hardware.imageSrc}
+                  alt={hardware.imageAlt}
                   fill
                   priority
                   sizes="(min-width: 1024px) 400px, 92vw"
@@ -340,35 +332,34 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
               </button>
 
               <ul className="mt-4 divide-y divide-white/[0.08]">
-                {hardwareRows.map((row) => (
+                {hardware.items.map((row) => (
                   <li
                     key={row.name}
                     className="flex items-center justify-between gap-4 py-2.5 text-sm max-sm:flex-col max-sm:items-start max-sm:gap-0.5"
                   >
-                    <span className="font-medium text-zinc-100">
-                      <span className="tabular-nums text-zinc-300">
-                        {row.count}
-                      </span>{" "}
-                      {row.name}
+                    <span className="inline-flex items-center gap-1.5 font-medium text-zinc-100">
+                      <span>
+                        {row.count ? (
+                          <>
+                            <span className="tabular-nums text-zinc-300">
+                              {row.count}
+                            </span>{" "}
+                          </>
+                        ) : null}
+                        {row.name}
+                      </span>
+                      {row.infoTipLabel && row.infoTipContent ? (
+                        <InfoTip
+                          label={row.infoTipLabel}
+                          content={row.infoTipContent}
+                        />
+                      ) : null}
                     </span>
                     <span className="whitespace-nowrap text-zinc-400 max-sm:whitespace-normal">
                       {row.workload}
                     </span>
                   </li>
                 ))}
-
-                <li className="flex items-center justify-between gap-4 py-2.5 text-sm max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-zinc-100">
-                    <span>CPUs &amp; DGX Sparks</span>
-                    <InfoTip
-                      label="CPU and DGX Spark workloads"
-                      content="CPUs run Outline, Copyparty, and other lighter workloads alongside limited-use DGX Sparks."
-                    />
-                  </span>
-                  <span className="whitespace-nowrap text-zinc-400 max-sm:whitespace-normal">
-                    Web services · Limited use
-                  </span>
-                </li>
               </ul>
             </aside>
           </section>
@@ -407,7 +398,7 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                     <ul className="divide-y divide-white/[0.08]">
                       {group.services.map((service) => {
                         const offline = isServiceOffline(service);
-                        const iconSrc = getServiceIcon(service.name, offline);
+                        const iconSrc = getServiceIcon(service, offline);
 
                         return (
                           <li
@@ -418,8 +409,8 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                               <Tooltip
                                 content={
                                   service.description
-                                    ? `${service.description} (Offline during server move)`
-                                    : "Offline during server move"
+                                    ? `${service.description} (Currently offline)`
+                                    : "Currently offline"
                                 }
                                 className="block w-full"
                               >
@@ -523,11 +514,11 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
               id="rules-title"
               className="text-base font-semibold text-zinc-100"
             >
-              Usage rules
+              {rules.title}
             </h2>
 
             <div className="mt-4 grid grid-cols-1 divide-y divide-white/[0.08] md:grid-cols-3 md:gap-6 md:divide-y-0">
-              {rules.map((rule) => (
+              {rules.items.map((rule) => (
                 <div
                   key={rule.title}
                   className="py-4 first:pt-0 last:pb-0 md:py-0"
@@ -550,17 +541,17 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
               <Image
                 className="block shrink-0 rounded-md"
                 src="/favicon.png"
-                alt="gpu.garden"
+                alt={site.name}
                 width={24}
                 height={24}
               />
-              <span>gpu.garden</span>
+              <span>{site.name}</span>
             </div>
             <div className="flex items-center gap-2">
               {footerServices.map((service) => {
-                const Icon =
-                  footerIcons[service.name as keyof typeof footerIcons] ??
-                  ArrowUpRight;
+                const Icon = service.footerIcon
+                  ? footerIconComponents[service.footerIcon]
+                  : ArrowUpRight;
 
                 return (
                   <Tooltip
@@ -592,18 +583,20 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 lg:justify-end">
             <span>
-              gpu.garden is a{" "}
+              {site.name} is a{" "}
               <a
                 className="text-yellow-400 transition hover:text-yellow-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
-                href="https://fartcore.ai/"
+                href={site.operatorHref}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                fartcore
+                {site.operatorName}
               </a>{" "}
               service
             </span>
-            <span className="tabular-nums text-zinc-500">© 2024-2026</span>
+            <span className="tabular-nums text-zinc-500">
+              {copyrightLabel}
+            </span>
           </div>
         </footer>
       </main>

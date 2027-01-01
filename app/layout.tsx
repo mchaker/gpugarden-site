@@ -1,44 +1,49 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import GravityGrid from "../components/GravityGrid";
+import { getSiteConfig } from "../lib/site";
 import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://gpu.garden"),
-  title: "gpu.garden",
-  description: "Free AI services for the community.",
-  icons: {
-    icon: "/favicon.png",
-    shortcut: "/favicon.png",
-    apple: "/favicon.png",
-  },
-  openGraph: {
-    title: "gpu.garden",
-    description: "Free AI services for the community.",
-    url: "https://gpu.garden",
-    siteName: "gpu.garden",
-    locale: "en_US",
-    type: "website",
-    images: [
-      {
-        url: "/logo.webp",
-        width: 512,
-        height: 512,
-        alt: "gpu.garden logo",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary",
-    title: "gpu.garden",
-    description: "Free AI services for the community.",
-    images: ["/logo.webp"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { site } = await getSiteConfig();
+
+  return {
+    metadataBase: new URL(site.url),
+    title: site.name,
+    description: site.metaDescription,
+    icons: {
+      icon: "/favicon.png",
+      shortcut: "/favicon.png",
+      apple: "/favicon.png",
+    },
+    openGraph: {
+      title: site.name,
+      description: site.metaDescription,
+      url: site.url,
+      siteName: site.name,
+      locale: "en_US",
+      type: "website",
+      images: [
+        {
+          url: "/logo.webp",
+          width: 512,
+          height: 512,
+          alt: `${site.name} logo`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary",
+      title: site.name,
+      description: site.metaDescription,
+      images: ["/logo.webp"],
+    },
+  };
+}
 
 export default function RootLayout({
   children,
