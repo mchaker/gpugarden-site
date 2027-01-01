@@ -104,15 +104,13 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                   Join TouhouAI to get access
                   <ArrowUpRight size={16} />
                 </a>
-                <a
-                  className="inline-flex items-center gap-2.5 rounded-full bg-[#222225] px-[18px] py-[14px] font-semibold text-zinc-100 transition hover:-translate-y-px hover:bg-zinc-700"
-                  href="https://swarmui.gpu.garden/"
-                  target="_blank"
-                  rel="noreferrer"
+                <span
+                  className="inline-flex cursor-not-allowed items-center gap-2.5 rounded-full bg-[#222225] px-[18px] py-[14px] font-semibold text-zinc-600 opacity-60"
+                  aria-disabled="true"
                 >
                   Open SwarmUI
                   <ArrowUpRight size={16} />
-                </a>
+                </span>
               </div>
               <p className="mt-2 pl-1 text-xs text-zinc-500">
                 Look for a user with the{" "}
@@ -263,6 +261,10 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
               </div>
             ))}
           </div>
+
+          <p className="mt-2 max-w-[42rem] text-sm leading-6 text-zinc-500">
+            The server is on the move, so services are inactive for now.
+          </p>
         </section>
 
         <section
