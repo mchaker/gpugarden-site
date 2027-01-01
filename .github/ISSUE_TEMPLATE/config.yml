@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: gpu.garden homepage
+    url: https://gpu.garden
+    about: View live services, hardware summary, and community access instructions.

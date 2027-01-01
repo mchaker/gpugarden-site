@@ -1,0 +1,62 @@
+name: Service directory update
+description: Request adding, updating, removing, or changing the offline state of a service.
+title: "[Service] "
+labels:
+  - services
+body:
+  - type: dropdown
+    id: action
+    attributes:
+      label: Requested change
+      options:
+        - Add a new service
+        - Update an existing service
+        - Mark service online
+        - Mark service offline
+        - Remove a service
+    validations:
+      required: true
+
+  - type: input
+    id: service_name
+    attributes:
+      label: Service name
+      placeholder: e.g. SwarmUI
+    validations:
+      required: true
+
+  - type: input
+    id: service_url
+    attributes:
+      label: Service URL
+      placeholder: https://example.gpu.garden/
+    validations:
+      required: false
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - ai
+        - services
+        - tools
+        - other
+    validations:
+      required: false
+
+  - type: input
+    id: description
+    attributes:
+      label: Short description (tooltip)
+      placeholder: One short line describing what the service does
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional details
+      description: Optional icon source, hover behavior, or reason for status change.
+    validations:
+      required: false

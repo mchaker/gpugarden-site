@@ -1,0 +1,100 @@
+# Non-service landing page content for gpu.garden.
+#
+# Run `npm run manage -- notice ...` to toggle or edit the status banner from
+# the CLI, or edit this file directly and run `npm run check` before committing.
+
+# Site-wide titles, metadata, and footer operator link.
+[site]
+name = "gpu.garden"
+url = "https://gpu.garden"
+eyebrow = "gpu.garden · fartcore datacenter"
+headline = "Free community AI services"
+tagline = "Self-hosted inference, notebooks, and utilities for the community."
+metaDescription = "Free AI services for the community."
+operatorName = "fartcore"
+operatorHref = "https://fartcore.ai/"
+copyrightStartYear = 2024
+
+# Top status banner inside the main card. Set `enabled = false` to hide it.
+[notice]
+enabled = true
+badge = "Server move"
+message = "GPU nodes are relocating. Offline services return automatically as they come back up."
+eta = "Rough ETA: February"
+
+# Primary hero action button and optional access-help tooltip.
+[hero.primaryCta]
+label = "Join TouhouAI"
+href = "https://discord.com/servers/dong-fang-project-ai-930499730843250783"
+tipLabel = "Access instructions"
+tipContent = "Ask a user with the fartcore role in TouhouAI for access."
+
+# Secondary hero button synced with a service in `app/services.toml`.
+# Set `enabled = false` to hide the secondary button.
+[hero.secondaryCta]
+enabled = true
+serviceName = "SwarmUI"
+label = "Open SwarmUI"
+offlineLabel = "SwarmUI"
+offlineTooltip = "SwarmUI is offline during the server move (rough ETA: February)."
+
+# Leaf icon button on the first letter of the headline that opens a lightbox image.
+[hero.easterEgg]
+enabled = true
+src = "/gpu-gardener.webp"
+alt = "GPU gardener"
+width = 1600
+height = 2057
+ariaLabel = "Open larger view of the GPU gardener"
+
+# Datacenter hardware card photo and list rows.
+# Keep source images in `public/` at <= 1600px on the longest side to avoid high decode memory.
+[hardware]
+title = "Datacenter hardware"
+imageSrc = "/fartcore_datacenter_1.webp"
+imageAlt = "Fartcore datacenter"
+imageWidth = 1600
+imageHeight = 2133
+imageAriaLabel = "Open larger view of the fartcore datacenter"
+
+[[hardware.items]]
+count = "1x"
+name = "Quadro RTX 8000"
+workload = "LLMs"
+
+[[hardware.items]]
+count = "1x"
+name = "RTX 3090 Ti"
+workload = "Image generation"
+
+[[hardware.items]]
+count = "1x"
+name = "RTX 4070 Ti Super"
+workload = "Image generation"
+
+[[hardware.items]]
+count = "4x"
+name = "RTX A4000"
+workload = "Training"
+
+[[hardware.items]]
+name = "CPUs & DGX Sparks"
+workload = "Web services · Limited use"
+infoTipLabel = "CPU and DGX Spark workloads"
+infoTipContent = "CPUs run Outline, Copyparty, and other lighter workloads alongside limited-use DGX Sparks."
+
+# Community usage rules section.
+[rules]
+title = "Usage rules"
+
+[[rules.items]]
+title = "Follow US law"
+text = "gpu.garden is hosted in the United States. Do not create, upload, share, request, or consume content that violates US or applicable law."
+
+[[rules.items]]
+title = "Do not abuse shared resources"
+text = "Resources are shared across the community. Do not abuse the file server, monopolize compute, or bypass usage limits."
+
+[[rules.items]]
+title = "No harassment or hate speech"
+text = "Hate speech, harassment, threats, and targeted abuse are prohibited on and off the service."
