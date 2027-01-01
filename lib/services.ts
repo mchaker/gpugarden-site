@@ -21,23 +21,42 @@ type ServicesToml = {
   services?: unknown;
 };
 
-function isServiceLink(value: unknown): value is ServiceLink {
+function parseServiceLink(value: unknown): ServiceLink | null {
   if (!value || typeof value !== "object") {
-    return false;
+    return null;
   }
 
   const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.category === "string" &&
-    typeof candidate.name === "string" &&
-    typeof candidate.href === "string" &&
-    (candidate.description === undefined ||
-      typeof candidate.description === "string") &&
-    (candidate.icon === undefined || typeof candidate.icon === "string") &&
-    (candidate.hoverIcon === undefined ||
-      typeof candidate.hoverIcon === "string") &&
-    (candidate.disabled === undefined || typeof candidate.disabled === "boolean")
-  );
+  if (
+    typeof candidate.category !== "string" ||
+    typeof candidate.name !== "string" ||
+    typeof candidate.href !== "string" ||
+    (candidate.description !== undefined &&
+      typeof candidate.description !== "string") ||
+    (candidate.icon !== undefined && typeof candidate.icon !== "string") ||
+    (candidate.hoverIcon !== undefined &&
+      typeof candidate.hoverIcon !== "string") ||
+    (candidate.disabled !== undefined &&
+      typeof candidate.disabled !== "boolean")
+  ) {
+    return null;
+  }
+
+  return {
+    category: candidate.category,
+    name: candidate.name,
+    href: candidate.href,
+    ...(candidate.description !== undefined
+      ? { description: candidate.description }
+      : {}),
+    ...(candidate.icon !== undefined ? { icon: candidate.icon } : {}),
+    ...(candidate.hoverIcon !== undefined
+      ? { hoverIcon: candidate.hoverIcon }
+      : {}),
+    ...(candidate.disabled !== undefined
+      ? { disabled: candidate.disabled }
+      : {}),
+  };
 }
 
 export async function getServiceGroups(): Promise<ServiceGroup[]> {
@@ -51,8 +70,9 @@ export async function getServiceGroups(): Promise<ServiceGroup[]> {
 
   const grouped = new Map<string, ServiceLink[]>();
 
-  for (const entry of parsed.services) {
-    if (!isServiceLink(entry)) {
+  for (const rawEntry of parsed.services) {
+    const entry = parseServiceLink(rawEntry);
+    if (!entry) {
       continue;
     }
 

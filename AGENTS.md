@@ -37,7 +37,7 @@ Run build only when asked, you can suggest to run it.
 ## Architecture and control flow
 1. Request hits the App Router page in `app/page.tsx`.
 2. The page runs on the server and awaits `getServiceGroups()`.
-3. `getServiceGroups()` reads and parses `app/services.toml` with `smol-toml`, validates each entry with `isServiceLink()`, and groups valid services by `category`.
+3. `getServiceGroups()` reads and parses `app/services.toml` with `smol-toml`, validates and normalizes each entry with `parseServiceLink()` into plain objects (so they can be serialized to the Client Component), and groups valid services by `category`.
 4. The grouped data is passed as props to `HomePageClient`.
 5. `HomePageClient` handles presentation and local UI state (`lightboxImage`, `hoveredService`), while service content, icons, and disabled state stay data-driven from TOML.
 
