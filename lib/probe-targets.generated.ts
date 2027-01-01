@@ -8,7 +8,6 @@ export type ProbeTarget = {
 
 export const OFFLINE_PROBE_TARGETS: readonly ProbeTarget[] = [
   { name: "SwarmUI", href: "https://swarmui.gpu.garden/" },
-  { name: "MooshieUI", href: "https://mooshieui.gpu.garden/" },
   { name: "Open WebUI", href: "https://oui.gpu.garden/" },
   { name: "SillyTavern", href: "https://novel.gpu.garden/" },
   { name: "Fartgram", href: "https://fartgram.gpu.garden/" },

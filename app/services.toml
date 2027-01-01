@@ -40,14 +40,6 @@ offline = true
 
 [[services]]
 category = "ai"
-name = "MooshieUI"
-href = "https://mooshieui.gpu.garden/"
-description = "WIP interface powered by ComfyUI"
-icon = "/icons/mooshieui.png"
-offline = true
-
-[[services]]
-category = "ai"
 name = "ComfyUI (CPU)"
 href = "https://comfyui.gpu.garden/"
 description = "ComfyUI running on CPU"
