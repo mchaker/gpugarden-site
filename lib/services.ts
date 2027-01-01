@@ -7,6 +7,8 @@ export type ServiceLink = {
   name: string;
   href: string;
   description?: string;
+  icon?: string;
+  hoverIcon?: string;
   disabled?: boolean;
 };
 
@@ -31,6 +33,9 @@ function isServiceLink(value: unknown): value is ServiceLink {
     typeof candidate.href === "string" &&
     (candidate.description === undefined ||
       typeof candidate.description === "string") &&
+    (candidate.icon === undefined || typeof candidate.icon === "string") &&
+    (candidate.hoverIcon === undefined ||
+      typeof candidate.hoverIcon === "string") &&
     (candidate.disabled === undefined || typeof candidate.disabled === "boolean")
   );
 }

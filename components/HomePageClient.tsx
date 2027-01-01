@@ -30,18 +30,6 @@ const categoryLabels: Record<string, string> = {
   other: "Other",
 };
 
-const serviceIcons: Record<string, string> = {
-  SwarmUI: "/icons/swarmui.ico",
-  "ComfyUI (CPU)": "/icons/comfyui.png",
-  "Open WebUI": "/icons/oui.svg",
-  SillyTavern: "/icons/novel.ico",
-  JupyterHub: "/icons/jupyterhub.svg",
-  Farterrogator: "/icons/tagger.webp",
-  Outline: "/icons/docs.svg",
-  Fartgram: "/icons/fartgram.ico",
-  Hedgedoc: "/icons/rentry.svg",
-};
-
 const footerIcons = {
   Buymeacoffee: Coffee,
   Twitch,
@@ -64,13 +52,6 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
   );
   const footerServices =
     serviceGroups.find((group) => group.title === "other")?.services ?? [];
-
-  const getServiceIcon = (name: string) => {
-    if (name === "SwarmUI" && hoveredService === "SwarmUI") {
-      return "/icons/swarmiku.ico";
-    }
-    return serviceIcons[name as keyof typeof serviceIcons];
-  };
 
   return (
     <>
@@ -227,7 +208,10 @@ export default function HomePageClient({ serviceGroups }: HomePageClientProps) {
                 </h3>
                 <div className="mt-3 flex flex-wrap gap-3">
                   {group.services.map((service) => {
-                    const iconSrc = getServiceIcon(service.name);
+                    const iconSrc =
+                      hoveredService === service.name && service.hoverIcon
+                        ? service.hoverIcon
+                        : service.icon;
 
                     if (service.disabled) {
                       return (
